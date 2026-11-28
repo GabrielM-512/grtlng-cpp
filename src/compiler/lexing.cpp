@@ -439,7 +439,7 @@ Token Lexer::scanToken() {
 
     if (isAlpha(c) || c == '_') return identifier();
 
-    return errorToken((char*) "Unexpected character.");
+    return errorToken("Unexpected character.");
 }
 
 /**
