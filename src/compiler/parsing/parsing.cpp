@@ -24,14 +24,16 @@ Parser::~Parser() {
     for (auto curr : prefixTable) delete curr.second;
 }
 
-std::vector<Stmt::Stmt*> Parser::parse() {
+Compiler::SyntaxTree Parser::parse() {
 
-    std::vector<Stmt::Stmt*> tree;
+    Compiler::SyntaxTree tree;
     while (!isAtEnd()) {
         try {
             Stmt::Stmt* stmt = globalDeclaration();
 
-            tree.push_back(stmt);
+            if (auto func = dynamic_cast<Stmt::Function*>(stmt)) tree.functions.push_back(func);
+            else if (auto var = dynamic_cast<Stmt::VariableDeclaration*>(stmt)) tree.variables.push_back(var);
+
         } catch (Compiler::CompileError& e) {
             if (e.makeError) {
                 errorAt(e.token, e.message, "", false);

@@ -16,12 +16,10 @@ Bytecode::Program Compiler::compile(const argvParse::ProgramArgs& flags) {
 
     Error::ErrorHandler errorHandler(file);
 
-    SyntaxTree tree;
-
     std::vector<Lexing::Token> tokens = Lexing::scan(file);
 
     Parsing::Parser parser(tokens, errorHandler);
-    tree.tree = parser.parse();
+    SyntaxTree tree = parser.parse();
 
     if (parser.hadParseError()) tree.success = false;
     if (parser.hadFatalParseError()) {
@@ -48,8 +46,6 @@ Bytecode::Program Compiler::compile(const argvParse::ProgramArgs& flags) {
         std::cerr << e.message << std::endl;
         exit(EX_DATAERR);
     }
-    // free the AST
-    for (Stmt::Stmt * current : tree.tree) delete current;
 
     return bcProgram;
 }

@@ -280,25 +280,23 @@ public:
     }
 
     void resolve() {
-        std::vector<Stmt::Function*> functions;
-        for (Stmt::Stmt* stmt : tree.tree) {
-            std::string name;
-            if (auto func = dynamic_cast<Stmt::Function*> (stmt)) {
-                if (varExists(func->name.lexeme)) {
-                    error("Redeclared function \"" + std::string(func->name.lexeme) + "\"",
-                    "No functions may be declared using names of native functions",
-                    func->name);
-                }
-
-                current->createVar(func->name.lexeme);
-                activateVar(func->name.lexeme);
-                functions.push_back(func);
-            } else if (auto var = dynamic_cast<Stmt::VariableDeclaration*> (stmt)) {
-                statement(var);
-            }
+        for (Stmt::VariableDeclaration* var : tree.variables) {
+            statement(var);
         }
 
-        for (Stmt::Function* func : functions) {
+        // loop separately to bind to names before resolving contents
+        for (Stmt::Function* func : tree.functions) {
+            if (varExists(func->name.lexeme)) {
+                error("Redeclared function \"" + std::string(func->name.lexeme) + "\"",
+                "No functions may be declared using names of native functions",
+                func->name);
+            }
+
+            current->createVar(func->name.lexeme);
+            activateVar(func->name.lexeme);
+        }
+
+        for (Stmt::Function* func : tree.functions) {
             statement(func);
         }
     }

@@ -97,7 +97,7 @@ namespace Parsing {
         explicit Parser(std::vector<Lexing::Token>& tokens, Error::ErrorHandler& handler);
         ~Parser();
 
-        std::vector<Stmt::Stmt *> parse();
+        Compiler::SyntaxTree parse();
         [[nodiscard]] bool hadParseError() const;
         [[nodiscard]] bool hadFatalParseError() const;
 

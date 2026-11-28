@@ -276,33 +276,29 @@ void BytecodeCompiler::compileSwitchCase(const Stmt::Case& case_) {
 }
 
 Program BytecodeCompiler::compile(const Compiler::SyntaxTree& ast) {
-    std::vector<Stmt::Function*> funcs;
-    for (Stmt::Stmt* current : ast.tree) {
-        if (auto func = dynamic_cast<Stmt::Function*> (current)) {
-            createGlobal(func->name.lexeme);
-            if (func->body->statements.empty() || !dynamic_cast<Stmt::Return*>(func->body->statements.back())) {
-                // allocate a new node every time so we can properly free them all after compilation
-                auto zeroReturn = new Stmt::Return(Parsing::Parser::fakeToken(), new Expr::Number(Parsing::Parser::fakeToken(), 0));
-                func->body->statements.push_back(zeroReturn);
-            }
-
-            funcs.push_back(func);
-        } else {
-            auto var = dynamic_cast<Stmt::VariableDeclaration*>(current);
-
-            createGlobal(var->name.lexeme);
-            if (var->value != nullptr) {
-                compileExpression(var->value);
-
-                emitBytes(SET_GLOBAL, resolveGlobal(var->name.lexeme));
-                emitByte(POP);
-            }
-        }
-    }
 
     declareNatives();
 
-    for (Stmt::Function* func : funcs) {
+    for (Stmt::VariableDeclaration* var : ast.variables) {
+        createGlobal(var->name.lexeme);
+        if (var->value != nullptr) {
+            compileExpression(var->value);
+
+            emitBytes(SET_GLOBAL, resolveGlobal(var->name.lexeme));
+            emitByte(POP);
+        }
+    }
+
+    for (Stmt::Function* func : ast.functions) {
+        createGlobal(func->name.lexeme);
+    }
+
+    for (Stmt::Function* func : ast.functions) {
+        if (func->body->statements.empty() || !dynamic_cast<Stmt::Return*>(func->body->statements.back())) {
+            // allocate a new node every time so we can properly free them all after compilation
+            auto zeroReturn = new Stmt::Return(Parsing::Parser::fakeToken(), new Expr::Number(Parsing::Parser::fakeToken(), 0));
+            func->body->statements.push_back(zeroReturn);
+        }
         compileFunction(func);
     }
 

@@ -149,10 +149,14 @@ public:
         return "RETURN " + value;
     }
 
-    std::string print(const std::vector<Stmt::Stmt*>& tree) {
+    std::string print(const Compiler::SyntaxTree& tree) {
         std::string output;
 
-        for (Stmt::Stmt* current : tree) {
+        for (Stmt::Stmt* current : tree.variables) {
+            output.append(statement(current) + "\n");
+        }
+
+        for (Stmt::Stmt* current : tree.functions) {
             output.append(statement(current) + "\n");
         }
 
@@ -175,5 +179,5 @@ public:
 
 std::string Printer::print(const Compiler::SyntaxTree& tree) {
     PrettyPrinter printer;
-    return printer.print(tree.tree);
+    return printer.print(tree);
 }

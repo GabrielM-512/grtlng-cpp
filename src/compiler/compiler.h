@@ -10,7 +10,13 @@
 namespace Compiler {
     struct SyntaxTree {
         bool success = true;
-        std::vector<Stmt::Stmt*> tree;
+        std::vector<Stmt::VariableDeclaration*> variables;
+        std::vector<Stmt::Function*> functions;
+
+        ~SyntaxTree() {
+            for (auto c : variables) delete c;
+            for (auto c : functions) delete c;
+        }
     };
 
     class CompileError : std::runtime_error {
