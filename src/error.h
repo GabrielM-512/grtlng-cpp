@@ -18,7 +18,7 @@ namespace Error {
     public:
         ErrorHandler(std::string& source) : source(source) {}
 
-        void compileError(std::string message, std::string hint, Lexing::Token token);
+        void compileError(std::string message, std::string hint, const Lexing::Token& token);
         void printErrors();
 
         void runtimeError(const Interpreting::RuntimeException& error) const;

@@ -40,7 +40,7 @@ void ErrorHandler::runtimeError(const Interpreting::RuntimeException &error) con
     printErrorLine(error.token);
 }
 
-void ErrorHandler::compileError(std::string message, std::string hint, Lexing::Token token) {
+void ErrorHandler::compileError(std::string message, std::string hint, const Lexing::Token& token) {
     CompileError error(std::move(message), std::move(hint), token);
     compileErrors.push_back(error);
 
