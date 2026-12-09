@@ -8,7 +8,6 @@
 namespace Bytecode {
     enum Operation : u8 {
         RETURN,
-        PRINT,
 
         ADD,
         SUBTRACT,

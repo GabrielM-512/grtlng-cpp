@@ -97,10 +97,6 @@ public:
         return output;
     }
 
-    StmtVisitResults visitPrintStmt(Stmt::Print *stmt) override {
-        return "PRINT " + expression(stmt->expression);
-    }
-
     StmtVisitResults visitForStmt(Stmt::For *stmt) override {
 
         std::string init = (stmt->initialiser == nullptr ? "" : statement(stmt->initialiser)) + ";";

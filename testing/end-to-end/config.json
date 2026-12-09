@@ -101,13 +101,9 @@
       "testfile": "number/nan_equality.gl",
       "stdout": "number/nan_equality_stdout"
     },
-    "print.missing_argument": {
-      "testfile": "print/missing_argument.gl",
-      "stderr": "print/missing_argument_stderr"
-    },
-    "print.numbers": {
-      "testfile": "print/numbers.gl",
-      "stdout": "print/numbers_stdout"
+    "number.print": {
+      "testfile": "number/print.gl",
+      "stdout": "number/print_stdout"
     },
     "variable.own_initialiser": {
       "testfile": "variable/own_initialiser.gl",

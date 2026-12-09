@@ -4,7 +4,6 @@
 using namespace Parsing;
 
 Stmt::Stmt* Parser::statement() {
-    if (match(Lexing::PRINT)) return printStatement();
     if (match(Lexing::IF)) return ifStatement();
     if (match(Lexing::WHILE)) return whileStatement();
     if (match(Lexing::FOR)) return forStatement();
@@ -22,20 +21,6 @@ Stmt::Stmt* Parser::statement() {
 Stmt::Stmt* Parser::declaration() {
     if (matchTypeIdent()) return localDeclarationStatement();
     return statement();
-}
-
-Stmt::Print *Parser::printStatement() {
-    Lexing::Token print = previous;
-
-    Expr::Expr* expr = nullptr;
-    if (check(Lexing::SEMICOLON)) {
-        fatalErrorAtCurrent("Expected expression");
-    } else {
-        expr = expression();
-    }
-
-    consume(Lexing::SEMICOLON);
-    return new Stmt::Print(print, expr);
 }
 
 Stmt::Expression *Parser::expressionStatement() {

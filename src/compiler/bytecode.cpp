@@ -597,13 +597,6 @@ StmtVisitResults BytecodeCompiler::visitIfStmt(Stmt::If *stmt)  {
     return std::monostate();
 }
 
-StmtVisitResults BytecodeCompiler::visitPrintStmt(Stmt::Print *stmt)  {
-    compileExpression(stmt->expression);
-    emitByte(PRINT);
-
-    return std::monostate();
-}
-
 StmtVisitResults BytecodeCompiler::visitReturnStmt(Stmt::Return *stmt)  {
     if (stmt->value != nullptr) compileExpression(stmt->value);
     else emitByte(FALSE);

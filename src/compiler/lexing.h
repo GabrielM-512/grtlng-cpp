@@ -95,8 +95,6 @@ namespace Lexing {
         CASE,
         DEFAULT,
 
-        PRINT,
-
         LAST // a marker token to always be the last token
     } TokenType;
 

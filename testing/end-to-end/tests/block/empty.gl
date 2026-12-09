@@ -5,5 +5,5 @@ i16 main() {
     if (1) {}
     if (0) {} else {}
 
-    print 1; // expect: 1
+    print(1); // expect: 1
 }

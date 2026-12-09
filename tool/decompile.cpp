@@ -82,11 +82,6 @@ void decompileChunk(std::vector<u8> code, const std::string& name, const Bytecod
                 break;
             }
 
-            case Bytecode::PRINT: {
-                offset = simpleInstruction(offset, "PRINT");
-                break;
-            }
-
             case Bytecode::ADD: {
                 offset = simpleInstruction(offset, "ADD");
                 break;

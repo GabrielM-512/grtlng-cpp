@@ -66,7 +66,6 @@ namespace Parsing {
 
         Stmt::Stmt* statement();
 
-        Stmt::Print *printStatement();
         Stmt::Expression *expressionStatement();
         Stmt::VariableDeclaration *localDeclarationStatement();
         Stmt::If *ifStatement();

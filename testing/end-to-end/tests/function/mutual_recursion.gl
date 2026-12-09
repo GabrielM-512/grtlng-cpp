@@ -8,6 +8,6 @@ u8 isOdd(u64 n) {
   return isEven(n - 1);
 }
 i32 main() {
-    print isEven(4); // expect: 1
-    print isOdd(3); // expect: 1
+    print(isEven(4)); // expect: 1
+    print(isOdd(3)); // expect: 1
 }

@@ -11,7 +11,6 @@ using StmtVisitResults = std::variant<std::monostate, std::string>;
 
 namespace Stmt {
     struct Expression;
-    struct Print;
     struct VariableDeclaration;
     struct If;
     struct While;
@@ -28,7 +27,6 @@ namespace Stmt {
         virtual ~StmtVisitor() = default;
 
         virtual StmtVisitResults visitExpressionStmt(Expression* stmt) = 0;
-        virtual StmtVisitResults visitPrintStmt(Print* stmt) = 0;
         virtual StmtVisitResults visitVariableDeclarationStmt(VariableDeclaration* stmt) = 0;
         virtual StmtVisitResults visitIfStmt(If* stmt) = 0;
         virtual StmtVisitResults visitWhileStmt(While* stmt) = 0;
@@ -68,23 +66,6 @@ namespace Stmt {
 
         StmtVisitResults accept(StmtVisitor* visitor) override {
             return visitor->visitExpressionStmt(this);
-        }
-    };
-
-    struct Print: Stmt {
-        Expr::Expr* expression;
-
-        explicit Print(Lexing::Token token,
-            Expr::Expr* expression
-        ): expression(expression) {this->token = token;}
-
-
-        ~Print() override {
-            delete expression;
-        }
-
-        StmtVisitResults accept(StmtVisitor* visitor) override {
-            return visitor->visitPrintStmt(this);
         }
     };
 

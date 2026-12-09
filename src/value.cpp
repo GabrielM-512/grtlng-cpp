@@ -16,26 +16,35 @@
     N   N   A   A     T     IIIII     V     EEEEE           F        UUU    N   N     CCC     T     IIIII    OOO    N   N   SSSS
 */
 
-Value::Value clockNative(Value::Value*) {
-    return VALUE_NUM((double) clock() / CLOCKS_PER_SEC);
-}
+namespace Native {
+    Value::Value clockNative(Value::Value*) {
+        return VALUE_NUM((double) clock() / CLOCKS_PER_SEC);
+    }
 
-std::vector<Value::NativeFn> Value::nativeFnDefinitions() {
-    std::vector fns = {
-        NativeFn(clockNative, "clock", 0),
+    Value::Value print(Value::Value* value) {
+        Value::printValue(*value);
+        return VALUE_NUM(0);
+    }
+
+    const static std::vector natives = {
+        Value::NativeFn{clockNative, "clock", 0},
+        Value::NativeFn{print, "print", 1}
     };
-
-    return fns;
 }
 
+const std::vector<Value::NativeFn> &Value::nativeFnDefinitions() {
+    return Native::natives;
+}
 
-void defineNativeResolver(Resolving::Scope* scope, const char* name) {
+void defineNativeResolver(Resolving::Scope* scope, const std::string& name) {
     scope->createVar(name);
     scope->activateVar(name);
 }
 
 void Value::defineNativesResolver(Resolving::Scope *scope) {
-    defineNativeResolver(scope, "clock");
+    for (const NativeFn& fn : Native::natives) {
+        defineNativeResolver(scope, fn.name);
+    }
 }
 
 /*

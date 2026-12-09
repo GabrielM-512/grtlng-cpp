@@ -5,8 +5,8 @@ i16 main() {
 
     // Assignment is right-associative.
     a = b = c;
-    print a; // expect: 2
-    print b; // expect: 2
-    print c; // expect: 2
+    print(a); // expect: 2
+    print(b); // expect: 2
+    print(c); // expect: 2
 }
 

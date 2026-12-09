@@ -212,7 +212,6 @@ if __name__ == "__main__":
     define_ast(output_dir = "/home/gabriel/CLionProjects/grtlng-cpp/src/AST/stmt.h",
                base_class = "Stmt",
                classes = ["Expression          | Expr::Expr* expression",
-                          "Print               | Expr::Expr* expression",
                           "VariableDeclaration | Lexing::TokenType dataType, Lexing::Token name, Expr::Expr* value = nullptr",
                           "If                  | Expr::Expr* condition, Stmt* thenBranch, Stmt* elseBranch",
                           "While               | Expr::Expr* condition, Stmt* body",

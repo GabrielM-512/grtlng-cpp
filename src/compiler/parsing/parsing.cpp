@@ -196,7 +196,6 @@ void Parser::synchronise(bool isGlobal) {
             case Lexing::FOR:
             case Lexing::IF:
             case Lexing::WHILE:
-            case Lexing::PRINT:
             case Lexing::RETURN:
                 if (!isGlobal) return;
                 break;

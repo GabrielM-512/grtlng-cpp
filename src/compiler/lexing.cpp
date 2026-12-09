@@ -67,7 +67,6 @@ std::string Token::toString(TokenType tokenType) {
         case SWITCH: return "\"switch\"";
         case CASE: return "\"case\"";
         case DEFAULT: return "\"default\"";
-        case PRINT: return "\"print\"";
         case FALSE: return "\"false\"";
         case TRUE: return "\"true\"";
         case PIPE_EQUALS: return "\"|=\"";
@@ -271,8 +270,6 @@ Token Lexer::keyword() const {
             }
             break;
         }
-
-        case 'p': return checkKeyword(1, "rint", PRINT);
 
         case 'r': return checkKeyword(1, "eturn", RETURN);
 

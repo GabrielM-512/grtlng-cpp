@@ -112,7 +112,6 @@ namespace Bytecode {
         StmtVisitResults visitForStmt(Stmt::For *stmt) override;
         StmtVisitResults visitFunctionStmt(Stmt::Function *stmt) override;
         StmtVisitResults visitIfStmt(Stmt::If *stmt) override;
-        StmtVisitResults visitPrintStmt(Stmt::Print *stmt) override;
         StmtVisitResults visitReturnStmt(Stmt::Return *stmt) override;
         StmtVisitResults visitVariableDeclarationStmt(Stmt::VariableDeclaration *stmt) override;
         StmtVisitResults visitWhileStmt(Stmt::While *stmt) override;

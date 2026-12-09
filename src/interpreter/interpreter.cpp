@@ -182,11 +182,6 @@ public:
                     break;
                 }
 
-                case PRINT: {
-                    Value::printValue(pop());
-                    break;
-                }
-
 #define OPERATION(OPERATOR) do {\
                     f64 b = AS_NUM(pop());\
                     f64 a = AS_NUM(pop());\

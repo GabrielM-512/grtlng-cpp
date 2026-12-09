@@ -7,7 +7,7 @@ u8 returnFunCallWithArg(i8 func, i8 arg) {
 }
 
 u8 printArg(i8 arg) {
-  print arg;
+  print(arg);
 }
 
 i32 main() {

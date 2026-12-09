@@ -1,5 +1,5 @@
 void main() {
-    print f();
+    print(f());
 }
 
 i16 f() {

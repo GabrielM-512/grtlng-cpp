@@ -212,11 +212,6 @@ public:
         return std::monostate();
     }
 
-    StmtVisitResults visitPrintStmt(Stmt::Print *stmt) override {
-        expression(stmt->expression);
-        return std::monostate();
-    }
-
     StmtVisitResults visitReturnStmt(Stmt::Return *stmt) override {
         if (stmt->value != nullptr) expression(stmt->value);
         return std::monostate();

@@ -8,5 +8,5 @@ void one() {
 }
 
 void two() {
-    print test;
+    print(test);
 }

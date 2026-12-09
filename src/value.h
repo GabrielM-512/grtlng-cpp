@@ -75,7 +75,8 @@ namespace Value {
     bool equality(Value a, Value b);
 
     void defineNativesResolver(Resolving::Scope* scope);
-    std::vector<NativeFn> nativeFnDefinitions();
+
+    const std::vector<NativeFn> &nativeFnDefinitions();
 
 #define VALUE_FUNCTION(func) ((Value::Value) {.type = Value::OBJECT, .as = {.object = (func)}})
 #define VALUE_NATIVE(native) ((Value::Value) {.type = Value::OBJECT, .as = {.object = (native)}})
