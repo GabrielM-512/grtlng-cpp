@@ -104,7 +104,7 @@ class Lexer {
 
                   Token number();
                   Token string();
-                  Token checkKeyword(u16 start, const char *remaining, TokenType type) const;
+                  Token checkKeyword(u16 start, const std::string &remaining, TokenType type) const;
     [[nodiscard]] Token keyword() const;
                   Token identifier();
                   bool comment();
@@ -208,10 +208,13 @@ Token Lexer::string() {
 
 }
 
-Token Lexer::checkKeyword(const u16 start, const char *remaining, TokenType type) const {
-    const u16 len = strlen(remaining);
-    if (len + start == head - base && memcmp(remaining, &source.c_str()[base + start], len) == 0) // use c_str to ensure we get the correct memory location
-        return noDataToken(type);
+Token Lexer::checkKeyword(const u16 start, const std::string &remaining, TokenType type) const {
+    const u16 len = remaining.size();
+
+    if (len + start == head - base) {
+        const std::string word = source.substr(base + start, len);
+        if (word == remaining) return noDataToken(type);
+    }
 
     return noDataToken(IDENTIFIER);
 }

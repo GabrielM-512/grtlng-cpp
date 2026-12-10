@@ -1,4 +1,5 @@
 #pragma once
+#include <string>
 
 namespace argvParse {
 
@@ -18,8 +19,8 @@ namespace argvParse {
         DumpType dump = DUMP_NONE;
         bool decompile = false;
         bool printAst = false;
-        char *filePath = nullptr;
-        char *dumpPath = nullptr;
+        std::string filePath;
+        std::string  dumpPath;
     };
 
     ProgramArgs parse(int argc, char* argv[]);

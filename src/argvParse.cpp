@@ -1,8 +1,11 @@
 #include "argvParse.h"
+
 #include <argp.h>
 #include <cstdlib>
 #include <cstring>
 #include <iostream>
+
+#include "global.h"
 
 using namespace argvParse;
 
@@ -11,9 +14,11 @@ struct parseInfos {
     bool setMode = false;
 };
 
-#define PRINT_AST 256
-#define BC_DUMP 257
-#define BC_EXEC 258
+enum argTypes : int {
+    PRINT_AST = UINT8_COUNT,
+    BC_DUMP,
+    BC_EXEC
+};
 
 error_t parse_opt (int key, char *arg, argp_state *state) {
     auto arguments = static_cast<parseInfos *>(state->input);
@@ -65,9 +70,7 @@ error_t parse_opt (int key, char *arg, argp_state *state) {
             }
 
             arguments->args.dump = DUMP;
-            arguments->args.dumpPath = (char*) malloc(sizeof(char) * strlen(arg) + 1);
-            strcpy(arguments->args.dumpPath, arg);
-            arguments->args.dumpPath[strlen(arg)] = '\0';
+            arguments->args.dumpPath = arg;
 
             break;
         }
@@ -95,17 +98,14 @@ error_t parse_opt (int key, char *arg, argp_state *state) {
         }
 
         case ARGP_KEY_ARG: {
-            if (arguments->args.filePath != nullptr) argp_error(state, "Supplied more than one file path to executable");
+            if (!arguments->args.filePath.empty()) argp_error(state, "Supplied more than one file path to executable");
 
-            arguments->args.filePath = (char*) malloc(strlen(arg) + 1);
-            strcpy(arguments->args.filePath, arg);
-            arguments->args.filePath[strlen(arg)] = '\0';
-
+            arguments->args.filePath = arg;
             break;
         }
 
         case ARGP_KEY_END: {
-            if (arguments->args.filePath == nullptr) {
+            if (arguments->args.filePath.empty()) {
                 argp_error(state, "Expected a filepath");
             }
             break;

@@ -31,8 +31,6 @@ int main(const int argc, char* argv[]) {
         programDump::dumpBytecode(bcProgram, compileFlags.dumpPath);
     }
 
-    FREE_PATHS();
-
     switch (compileFlags.type) {
         case argvParse::INTERPRET: {
             double result = Bytecode::interpret(bcProgram, compileFlags.decompile);

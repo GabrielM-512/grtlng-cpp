@@ -5,7 +5,7 @@
 #include <iostream>
 
 
-std::string fileIO::readFile(const char* path) {
+std::string fileIO::readFile(const std::string &path) {
 
     if (!std::filesystem::exists(path)) {
         throw std::filesystem::filesystem_error(
@@ -29,7 +29,7 @@ std::string fileIO::readFile(const char* path) {
 }
 
 
-std::vector<u8> fileIO::readBinaryFile(const char* path) {
+std::vector<u8> fileIO::readBinaryFile(const std::string &path) {
     std::vector<u8> data;
 
     std::ifstream file(path, std::ios::in | std::ios::binary);
@@ -56,7 +56,7 @@ std::vector<u8> fileIO::readBinaryFile(const char* path) {
     return data;
 }
 
-void fileIO::writeFile(const char *path, const char *content) {
+void fileIO::writeFile(const std::string &path, const std::string &content) {
     std::ofstream file(path);
 
     if (!file) {
@@ -74,7 +74,7 @@ void fileIO::writeFile(const char *path, const char *content) {
     file.close();
 }
 
-void fileIO::writeFile(const char *path, const std::vector<u8>& data) {
+void fileIO::writeFile(const std::string &path, const std::vector<u8>& data) {
     std::ofstream file(path, std::ios::out | std::ios::binary);
 
     if (!file) {
@@ -93,7 +93,7 @@ void fileIO::writeFile(const char *path, const std::vector<u8>& data) {
 }
 
 
-bool fileIO::filesEqual(const std::string &fileContent, const char *filePath) {
+bool fileIO::filesEqual(const std::string &fileContent, const std::string &filePath) {
     std::string content;
 
     try {

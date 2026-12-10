@@ -5,11 +5,11 @@
 #include "../global.h"
 
 namespace fileIO {
-    std::string readFile(const char* path);
-    std::vector<u8> readBinaryFile(const char* path);
+    std::string readFile(const std::string &path);
+    std::vector<u8> readBinaryFile(const std::string &path);
 
-    void writeFile(const char *path, const char *content);
-    void writeFile(const char *path, const std::vector<u8>& data);
+    void writeFile(const std::string &path, const std::string &content);
+    void writeFile(const std::string &path, const std::vector<u8>& data);
 
     /**
      *
@@ -17,6 +17,6 @@ namespace fileIO {
      * @param filePath the file path to another file
      * @return true if the content of the two files are the same, false otherwise
      */
-    bool filesEqual(const std::string& fileContent, const char* filePath);
+    bool filesEqual(const std::string& fileContent, const std::string &filePath);
 }
 

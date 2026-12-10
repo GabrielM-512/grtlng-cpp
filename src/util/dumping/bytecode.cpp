@@ -238,7 +238,7 @@ static void finishDump(ProgramDump &dump, const Bytecode::Program &program) {
 
 
 
-void Bytecode::dump(const Program& program, const char* filepath) {
+void Bytecode::dump(const Program& program, const std::string &filepath) {
     ProgramDump dump;
     dump.data = {
         // magic number
@@ -374,7 +374,7 @@ void loadProgram(LoadData& data) {
 
 }
 
-Bytecode::Program Bytecode::load(const char *filepath) {
+Bytecode::Program Bytecode::load(const std::string &filepath) {
     std::vector<u8> file = fileIO::readBinaryFile(filepath);
 
     if (file.size() < 0x32) throw programDump::LoadError("File was too small to hold binary data");

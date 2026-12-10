@@ -2,8 +2,8 @@
 #include "../interpreter/interpreter.h"
 
 namespace programDump {
-    void dumpBytecode(const Bytecode::Program& program, const char* filepath);
-    Bytecode::Program readBytecodeFile(const char *filepath);
+    void dumpBytecode(const Bytecode::Program& program, const std::string &filepath);
+    Bytecode::Program readBytecodeFile(const std::string &filepath);
 
     class LoadError : public std::runtime_error {
     public:
