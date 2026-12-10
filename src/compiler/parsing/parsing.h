@@ -86,8 +86,8 @@ namespace Parsing {
         [[nodiscard]] bool hasSwitch() const;
 
     public:
-        bool consume(Lexing::TokenType type, const std::string &message);
-        bool consume(Lexing::TokenType type);
+        void consume(Lexing::TokenType type, const std::string &message);
+        void consume(Lexing::TokenType type);
         bool match(Lexing::TokenType type);
         [[nodiscard]] bool check(Lexing::TokenType type) const;
 

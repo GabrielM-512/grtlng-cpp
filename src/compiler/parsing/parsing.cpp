@@ -116,17 +116,17 @@ Lexing::Token Parser::advance() {
     return previous;
 }
 
-bool Parser::consume(Lexing::TokenType type, const std::string &message) {
+void Parser::consume(Lexing::TokenType type, const std::string &message) {
     if (check(type)) {
         if (!isAtEnd()) advance();
-        return true;
+        return;
     }
 
     throw errorAtCurrent("Expected " + Lexing::Token::toString(type) + message + ", got " + current.toString() + " instead");
 }
 
-bool Parser::consume(Lexing::TokenType type) {
-    return consume(type, "");
+void Parser::consume(Lexing::TokenType type) {
+    consume(type, "");
 }
 
 bool Parser::match(Lexing::TokenType type) {
