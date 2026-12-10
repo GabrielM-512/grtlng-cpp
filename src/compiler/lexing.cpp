@@ -81,6 +81,9 @@ std::string Token::toString(TokenType tokenType) {
 }
 
 std::string Token::toString() const {
+
+    if (type == IDENTIFIER) return "identifier \"" + lexeme + "\"";
+
     return toString(type);
 }
 
