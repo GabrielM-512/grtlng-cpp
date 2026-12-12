@@ -41,7 +41,7 @@ std::vector<Stmt::VariableDeclaration*> Parser::parseParameters() {
 Stmt::Stmt* Parser::functionDeclaration(Lexing::Token dataType, const Lexing::Token& name) {
     std::vector<Stmt::VariableDeclaration*> parameters = parseParameters();
 
-    consume(Lexing::LEFT_BRACE, " to start a function block");
+    consume(Lexing::LEFT_BRACE, " to start function body");
 
     Stmt::Block* body = blockStatement();
 
