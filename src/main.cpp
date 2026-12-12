@@ -7,11 +7,6 @@
 #include "argvParse.h"
 #include "util/programDump.h"
 
-#define FREE_PATHS() do {\
-    if (compileFlags.dumpPath != nullptr) free(compileFlags.dumpPath);\
-    if (compileFlags.filePath != nullptr) free(compileFlags.filePath);\
-} while (false)
-
 int main(const int argc, char* argv[]) {
     argvParse::ProgramArgs compileFlags = argvParse::parse(argc, argv);
     Bytecode::Program bcProgram;
