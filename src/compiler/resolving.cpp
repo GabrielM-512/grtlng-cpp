@@ -6,6 +6,44 @@
 
 using namespace Resolving;
 
+/*
+     SSSS     CCC    OOO    PPPP    EEEEE
+    S        C      O   O   P   P   E
+     SSS    C       O   O   PPPP    EEEEE
+        S    C      O   O   P       E
+    SSSS      CCC    OOO    P       EEEEE
+ */
+
+bool Scope::hasVar(const std::string& name) const {
+    return symbols.contains(name);
+}
+
+void Scope::createVar(const std::string& name) {
+    symbols.insert({name, false});
+}
+
+void Scope::activateVar(const std::string& name) {
+    symbols.find(name)->second = true;
+}
+
+bool Scope::isActivated(const std::string& name) const {
+    return symbols.find(name)->second;
+}
+
+std::unordered_set<std::string> Scope::getNames() {
+    std::unordered_set<std::string> keys;
+    for (auto c : std::views::keys(symbols)) keys.emplace(c);
+    return keys;
+}
+
+/*
+    RRRR    EEEEE    SSSS    OOO    L       V   V   EEEEE   RRRR
+    R   R   E       S       O   O   L       V   V   E       R   R
+    RRRR    EEEEE    SSS    O   O   L        V V    EEEEE   RRRR
+    R  R    E           S   O   O   L        V V    E       R  R
+    R   R   EEEEE   SSSS     OOO    LLLLL     V     EEEEE   R   R
+ */
+
 class Resolver : public Expr::ExprVisitor, public Stmt::StmtVisitor {
     Compiler::SyntaxTree& tree;
     Error::ErrorHandler &handler;

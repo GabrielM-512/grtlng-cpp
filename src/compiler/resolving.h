@@ -22,28 +22,11 @@ namespace Resolving {
 
         Scope(Scope* enclosing): enclosing(enclosing) {}
 
-        bool hasVar(const std::string& name) const {
-            return symbols.contains(name);
-        }
-
-        void createVar(const std::string& name) {
-            symbols.insert({name, false});
-        }
-
-        void activateVar(const std::string& name) {
-            symbols.find(name)->second = true;
-        }
-
-        bool isActivated(const std::string& name) const {
-            return symbols.find(name)->second;
-        }
-
-        std::unordered_set<std::string> getNames() {
-            std::unordered_set<std::string> keys;
-            for (auto c : std::views::keys(symbols)) keys.emplace(c);
-            return keys;
-
-        }
+        bool hasVar(const std::string& name) const;
+        void createVar(const std::string& name);
+        void activateVar(const std::string& name);
+        bool isActivated(const std::string& name) const;
+        std::unordered_set<std::string> getNames();
     };
     void resolve(Compiler::SyntaxTree &program, Error::ErrorHandler &handler);
 }
