@@ -92,6 +92,8 @@ namespace Bytecode {
         BreakStop& findSwitch();
         void compileSwitchCase(const Stmt::Case& case_);
 
+        void error(const std::string& message);
+
     public:
         Program compile(const Compiler::SyntaxTree& ast);
 

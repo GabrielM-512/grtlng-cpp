@@ -33,7 +33,7 @@ void BytecodeCompiler::emitBytes(u8 byte1, u8 byte2) {
 void BytecodeCompiler::emitConstant(Value::Value value) {
     u32 index = addConstant(value);
 
-    if (index > UINT8_MAX) throw CompileError("Too many constants in a chunk");
+    if (index > UINT8_MAX) error("Too many constants in a chunk");
 
     emitBytes(LOAD_CONSTANT, (u8) index);
 }
@@ -63,7 +63,7 @@ u32 BytecodeCompiler::addConstant(Value::Value value) {
 u16 BytecodeCompiler::createGlobal(const std::string& name) {
     u16 index = globals.size();
 
-    if (index > UINT8_MAX) throw CompileError("Too many global variables [TODO]");
+    if (index > UINT8_MAX) error("Too many global variables [TODO]");
 
     globals.insert({name, index});
 
@@ -143,7 +143,7 @@ void BytecodeCompiler::loadNamedVariable(const std::string& name) {
         op = LOAD_GLOBAL;
     }
 
-    if (index == -1) throw CompileError("Unknown Variable " + name);
+    if (index == -1) error("Unknown Variable \"" + name + "\"");
 
     emitBytes(op, (u8) index);
 }
@@ -159,7 +159,7 @@ void BytecodeCompiler::patchJump(u64 jumpLocation) {
     // -2 to adjust for the bytecode for the jump offset
     u64 difference = currentChunk().size() - jumpLocation - 2;
 
-    if (difference > UINT16_MAX) throw CompileError("Too much code to jump over");
+    if (difference > UINT16_MAX) error("Too much code to jump over");
 
     u16 jumpValue = difference;
 
@@ -171,7 +171,7 @@ void BytecodeCompiler::emitLoop(u64 loopStart) {
     emitByte(LOOP);
 
     u64 distance = currentChunk().size() - loopStart + 2;
-    if (distance > UINT16_MAX) throw CompileError("Loop body too large");
+    if (distance > UINT16_MAX) error("Loop body too large");
 
     emitByte((distance >> 8) & 0xff);
     emitByte(distance & 0xff);
@@ -358,7 +358,7 @@ ExprVisitResults BytecodeCompiler::visitBinaryExpr(Expr::Binary *expr)  {
         case Lexing::MORE_EQUALS: emitByte(MORE_EQUALS); break;
 
         default:
-            throw CompileError("Invalid binary token " + Lexing::Token::toString(expr->operatorType));
+            error("Invalid binary token " + Lexing::Token::toString(expr->operatorType));
     }
 
     return std::monostate();
@@ -415,7 +415,10 @@ ExprVisitResults BytecodeCompiler::visitLogicalExpr(Expr::Logical *expr)  {
         jumpType = JUMP_TRUE;
         first = FALSE;
         second = TRUE;
-    } else throw CompileError("Invalid logical expression operator: " + Lexing::Token::toString(expr->operatorType));
+    } else {
+        error("Invalid logical expression operator: " + Lexing::Token::toString(expr->operatorType));
+        return std::monostate();
+    }
 
     compileExpression(expr->left);
     u64 aJump = emitJump(jumpType);
@@ -471,15 +474,12 @@ ExprVisitResults BytecodeCompiler::visitNumberExpr(Expr::Number *expr)  {
 ExprVisitResults BytecodeCompiler::visitUnaryExpr(Expr::Unary *expr)  {
     compileExpression(expr->right);
 
-    Operation op;
     switch (expr->operatorType) {
-        case Lexing::MINUS: op = NEGATE; break;
-        case Lexing::BANG: op = NOT; break;
+        case Lexing::MINUS: emitByte(NEGATE); break;
+        case Lexing::BANG: emitByte(NOT); break;
 
-        default: throw CompileError("Unknown unary type"); // unreachable
+        default: error("Unknown unary type"); // unreachable
     }
-
-    emitByte(op);
 
     return std::monostate();
 }
@@ -699,4 +699,8 @@ StmtVisitResults BytecodeCompiler::visitSwitchStmt(Stmt::Switch *stmt)  {
     breakables.pop_back();
 
     return std::monostate();
+}
+
+void BytecodeCompiler::error(const std::string& message) {
+    errors.push_back(message);
 }
