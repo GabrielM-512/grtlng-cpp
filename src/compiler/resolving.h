@@ -1,4 +1,5 @@
 #pragma once
+#include <ranges>
 #include <unordered_map>
 
 #include "compiler.h"
@@ -35,6 +36,13 @@ namespace Resolving {
 
         bool isActivated(const std::string& name) const {
             return symbols.find(name)->second;
+        }
+
+        std::unordered_set<std::string> getNames() {
+            std::unordered_set<std::string> keys;
+            for (auto c : std::views::keys(symbols)) keys.emplace(c);
+            return keys;
+
         }
     };
     void resolve(Compiler::SyntaxTree &program, Error::ErrorHandler &handler);

@@ -40,8 +40,8 @@ Bytecode::Program Compiler::compile(const argvParse::ProgramArgs& flags) {
 
     Bytecode::Program bcProgram;
     try {
-        Bytecode::BytecodeCompiler compiler;
-        bcProgram = compiler.compile(tree);
+        Bytecode::BytecodeCompiler compiler(tree);
+        bcProgram = compiler.compile();
     } catch (Bytecode::CompileError& e) {
         std::cerr << e.message << std::endl;
         exit(EX_DATAERR);

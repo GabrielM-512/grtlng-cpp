@@ -1,5 +1,6 @@
 #pragma once
 #include <string>
+#include <unordered_set>
 
 #include "../error.h"
 #include "../AST/stmt.h"
@@ -12,6 +13,8 @@ namespace Compiler {
         bool success = true;
         std::vector<Stmt::VariableDeclaration*> variables;
         std::vector<Stmt::Function*> functions;
+
+        std::unordered_set<std::string> usedNatives;
 
         ~SyntaxTree() {
             for (auto c : variables) delete c;

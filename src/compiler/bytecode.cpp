@@ -220,8 +220,11 @@ void BytecodeCompiler::compileStatement(Stmt::Stmt* stmt) {
 }
 
 void BytecodeCompiler::declareNatives() {
-    auto natives = Value::nativeFnDefinitions();
-    for (const Value::NativeFn& fn : natives) {
+    auto declaredNatives = Value::nativeFnDefinitions();
+    for (const Value::NativeFn& fn : declaredNatives) {
+
+        if (!ast.usedNatives.contains(fn.name)) continue;
+
         auto current = new Value::NativeFn(fn);
         createGlobal(fn.name);
 
@@ -273,7 +276,7 @@ void BytecodeCompiler::compileSwitchCase(const Stmt::Case& case_) {
     }
 }
 
-Program BytecodeCompiler::compile(const Compiler::SyntaxTree& ast) {
+Program BytecodeCompiler::compile() {
 
     declareNatives();
 

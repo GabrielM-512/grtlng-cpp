@@ -1,6 +1,5 @@
 #include "resolving.h"
 
-#include <unordered_map>
 #include <utility>
 
 #include "classifying.h"
@@ -11,8 +10,10 @@ class Resolver : public Expr::ExprVisitor, public Stmt::StmtVisitor {
     Compiler::SyntaxTree& tree;
     Error::ErrorHandler &handler;
     Scope* current;
+    Scope* global;
     bool globalPhase = true;
     Classifying::Classifier classifier;
+    std::unordered_set<std::string> natives;
 
     void expression(Expr::Expr* expr) {
         expr->accept(this);
@@ -69,7 +70,11 @@ class Resolver : public Expr::ExprVisitor, public Stmt::StmtVisitor {
 public:
     Resolver(Compiler::SyntaxTree& tree, Error::ErrorHandler &handler) : tree(tree), handler(handler) {
         current = new Scope();
+        global = current;
         Value::defineNativesResolver(current);
+
+        // at the beginning, the global scope only contains the newly defined native functions
+        natives = global->getNames();
     }
 
     ~Resolver() override {
@@ -120,6 +125,11 @@ public:
 
         if (!varActivated(expr->token.lexeme))
             error("Symbol \"" + std::string(expr->token.lexeme) + "\" used in its own initialiser", expr->token);
+
+        // check if it's a native function
+        if (findScope(expr->token.lexeme) == global && natives.contains(expr->token.lexeme)) {
+            tree.usedNatives.emplace(expr->token.lexeme);
+        }
 
         return std::monostate();
     }

@@ -37,6 +37,7 @@ namespace Bytecode {
 
     class BytecodeCompiler : public Stmt::StmtVisitor, public Expr::ExprVisitor {
         Program program {};
+        const Compiler::SyntaxTree& ast;
         std::unordered_map<std::string, u16> globals;
         std::vector<Local> locals;
         std::vector<BreakStop> breakables;
@@ -95,7 +96,9 @@ namespace Bytecode {
         void error(const std::string& message);
 
     public:
-        Program compile(const Compiler::SyntaxTree& ast);
+        BytecodeCompiler(const Compiler::SyntaxTree &tree) : ast(tree) {}
+
+        Program compile();
 
         ExprVisitResults visitAssignExpr(Expr::Assign *expr) override;
         ExprVisitResults visitBinaryExpr(Expr::Binary *expr) override;
