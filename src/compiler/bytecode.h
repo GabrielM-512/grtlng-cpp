@@ -29,13 +29,13 @@ namespace Bytecode {
     };
 
     class CompileError : std::runtime_error {
-     public:
-          std::string message;
+    public:
+         std::string message;
 
-          explicit CompileError(const std::string& message) : runtime_error(message), message(message) {}
-     };
+         explicit CompileError(const std::string& message) : runtime_error(message), message(message) {}
+    };
 
-     class BytecodeCompiler : public Stmt::StmtVisitor, public Expr::ExprVisitor{
+    class BytecodeCompiler : public Stmt::StmtVisitor, public Expr::ExprVisitor {
         Program program {};
         std::unordered_map<std::string, u16> globals;
         std::vector<Local> locals;
