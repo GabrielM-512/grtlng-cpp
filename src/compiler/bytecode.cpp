@@ -173,10 +173,8 @@ void BytecodeCompiler::emitLoop(u64 loopStart) {
     u64 distance = currentChunk().size() - loopStart + 2;
     if (distance > UINT16_MAX) throw CompileError("Loop body too large");
 
-    u16 offset = distance;
-
-    emitByte((offset >> 8) & 0xff);
-    emitByte(offset & 0xff);
+    emitByte((distance >> 8) & 0xff);
+    emitByte(distance & 0xff);
 }
 
 
