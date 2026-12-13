@@ -10,3 +10,129 @@ I: Global Declarations
     including one declared after it in the source file. Forward declarations do not exist.
     Every source file must contain a function called "main" which takes no arguments and returns any numeral type or void. This function is the entry point of the program.
     Function declarations are only allowed in the global scope.
+
+II: Character Set
+    The execution and translation character sets match exactly. At the moment, they should both be ASCII.
+
+    Inside a string literal, any character except for '"' ("quotation mark"), which ends the string literal, is allowed. If a quotation mark is to be inserted into a string literal,
+    the use of the escape sequence \" is required.
+
+    Inside a line comment initialised by //, any character except for a newline, which ends the line comment, is allowed.
+    Inside a block comment initialised by /*, any character except for the character '*' ("star") followed immediately by the character '/' ("slash"), which, combined, end the block comment,
+    is allowed.
+
+III: Variables and scoping
+    A variable is a location in memory which holds a value and which has been assigned a certain name in a certain execution context by the source code.
+    The execution context in which a variable holds a value is called its scope. A variable may either have a local or a global scope.
+    A globally-scoped variable is accessible at all points of the program, barring shadowing (see below).
+    A locally-scoped variable is accessible only within the confines of the block statement it was declared within.
+    An exception to this are function's parameters, which are considered locally scoped but are accessible in the entirety of their function's body.
+
+    Any variable has only one scope, and any scope may only hold one variable with any given name.
+
+    The global scope is introduced automatically. Any non-locally scoped variable is globally scoped.
+    A local scope is introduced using a left brace '{' and ended using a right brace '}'. This may be the case for a function's body
+    or a block statement.
+
+    When several scopes are nested within each other, each of these scopes may contain a separate variable with a given name.
+    This may, for example, be the case for the scope of a function's body or the scope of a block statement nested within a function's body
+    or another block statement.
+    The global scope is always the scope with the least amount of nesting. Afterward, any context which is enclosed inside a function's body or inside
+    a block statement is considered more nested than the body or block statement it is enclosed in.
+    When such scope-nesting is present, and more than one scope contains a variable with an identical name, that name refers to the variable with the
+    most nested scope. This behaviour is referred to as "shadowing".
+
+    Variables may include an initialiser. If that is the case, the variable is assigned the value which the initialiser expression evaluates to when it is created.
+    When an initialiser is omitted, the variable is assigned the number-type value 0. Thus, any variable that is missing some kind of initialiser is considered falsy
+    (see IV: Values and Truthiness). Note that functions cannot be declared without an initialiser, as their body is the value that is assigned to them. Thus, any variable which is
+    declared as a function is considered truthy.
+    In future revisions, variables which are declared as a function will not be reassignable.
+
+IV: Values and Truthiness
+    Values are divided into two different types, numbers and objects.
+    A number is any value representable by a double precision floating-point number as described by IEEE 754.
+    An object is any value which is not a number. This includes:
+        -user defined functions
+        -native functions
+        -structs
+        -arrays
+
+    Whether a value is considered true in a boolean expression (its "truthiness", or the inverse "falsiness") depends on its category and potentially its initialisation status.
+    Any number-type value that is not equal to zero is truthy, including NAN and Infinity. Any number-type value that is equal to zero is falsy.
+    Whether an object-type value is considered truthy depends on what kind of object it is. In general, any object-type value whose address in memory is not equal to zero
+    is considered truthy. Rules for when that is and is not the case are listed below on a per-object-type basis.
+        All user-defined and native functions are considered truthy.
+        Any struct which has not been default-initialised is considered truthy. If it is missing an initialiser expression, it is considered falsy.
+        Any array which has been assigned a length or has been initialised with an initialiser expression is considered truthy. If it is missing both, it is considered falsy.
+
+    Note that variables without an explicit initialiser are initialised with the number-type zero, regardless of the variable's type. Thus, all
+    uninitialised variables will always be considered falsy.
+
+V: Grammar
+    1: Notation
+        To convey the grammar of this language, a meta-language is used. It is taken from the book "Crafting Interpreters" by Robert Nystrom:
+        https://craftinginterpreters.com/
+
+        Any string of characters can refer to a terminal or a nonterminal. A nonterminal is any grammar rule that is defined elsewhere.
+        When a nonterminal is encountered inside a grammar rule, it should be replaced by the output it produces to produce the full grammar rule.
+        A terminal is any non-defined grammar rule. These include number literals, identifiers and grammar pieces encased in quotation marks.
+        When a terminal of the latter category is encountered, its content is meant to be placed in the grammar rule directly.
+        Nonterminals are case-sensitive: Expression and expression are not the same.
+
+        When a number of rules are encased in parentheses '(' and ')', any other notation applies to the whole group.
+        When two subrules are separated using a pipe '|', either of them may be inserted.
+        When a subrule is followed by an asterisk '*', it may be present between zero (inclusive) and infinity times.
+        When a subrule is followed by a plus '+', it may be present between one (inclusive) and infinity times.
+        When a subrule is followed by a question mark '?', it may be present exactly zero or one times.
+
+        The precedence for these rules is as followed, from high precedence (binding tightly) to low precedence:
+
+        -Grouping '(' and ')'
+        -Postifx '*' '+' and '?', with associativity from left to right
+        -Selectional Operator '|' with associativity from left to right
+
+    2: Helpers
+        Program: Global* EOF;
+        Global: Function | Variable;
+
+        Type: u8 | u16 | u32 | u64 | i8 | i16 | i32 | i64 | void;
+        Parameters: Type identifier? ("," Type identifier?)* ;
+        Arguments: expression ("," expression)* ;
+
+        Case: "case" expression ":" Statement* ;
+        Default: "default" ":" Statement* ;
+
+    3: Statements
+        Declaration: Variable | Statement
+
+        Statement: If | While | For
+
+        Function: Type identifier "(" Parameters? ")" Block ;
+        Variable: Type identifier Assignment? ;
+        If: "if" "(" expression ")" Statement ("else" Statement)? ;
+        While: "while" "(" expression ")" Statement ;
+        For: "for" "(" (Variable | Expression)? ";" Expression? ";" Expression? ")" Statement ;
+        Block: "{" Declaration* "}" ;
+        Return: "return" expression? ";" ;
+        Continue: "continue" ";";
+        Break: "Break" ";";
+        Switch: "switch" "(" expression ")" "{" case* default* case* "}" ;
+        Expression: expression ";" ;
+
+    4: Expressions
+        expression: identifier | number | Subexpression | "true" | "false" ;
+
+        Subexpression:
+        Precedence | Characters | Prefix/Infix | Associativity | Grammar
+        1          | (          | Prefix       | None          | "(" expression ")" ;
+        2          | (          | Infix        | Left          | expression "(" Arguments? ")" ;
+        3          | - + !      | Prefix       | Right         | ("+" | "!" | "-") expression ;
+        4          | * /        | Infix        | Left          | expression ("*" | "/") expression ;
+        5          | + -        | Infix        | Left          | expression ("+" | "-") expression ;
+        6          | > < >= <=  | Infix        | Left          | expression (">" | "<" | ">=" | "<=") expression ;
+        7          | == !=      | Infix        | Left          | expression ("==" | "!=") expression ;
+        8          | &&         | Infix        | Left          | expression "&&" expression ;
+        9          | ||         | Infix        | Left          | expression "||" expression ;
+        10         | ? :        | Infix        | Right         | expression "?" expression ":" expression ;
+        11         | = += -=    | Infix        | Right         | expression ("=" | "+=" | "-=" | "*=" | "+=") expression ;
+                   | *= /=      |                              |
