@@ -8,5 +8,5 @@ I: Global Declarations
     Furthermore, global variable declarations are compiled in the order they appear in the source file. Thus, an initialiser for such a variable must not use the value of a global variable declared after it.
     The content of functions are only compiled after all global declarations have been parsed. Any function may call any other function,
     including one declared after it in the source file. Forward declarations do not exist.
-    Every source file must contain a method called "main" which takes no arguments and returns any numeral type or void.
+    Every source file must contain a function called "main" which takes no arguments and returns any numeral type or void. This function is the entry point of the program.
     Function declarations are only allowed in the global scope.
