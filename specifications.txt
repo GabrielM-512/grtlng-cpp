@@ -111,7 +111,7 @@ V: Grammar
         Variable: Type identifier Assignment? ;
         If: "if" "(" expression ")" Statement ("else" Statement)? ;
         While: "while" "(" expression ")" Statement ;
-        For: "for" "(" (Variable | Expression)? ";" Expression? ";" Expression? ")" Statement ;
+        For: "for" "(" (Variable | expression)? ";" expression? ";" expression? ")" Statement ;
         Block: "{" Declaration* "}" ;
         Return: "return" expression? ";" ;
         Continue: "continue" ";";
