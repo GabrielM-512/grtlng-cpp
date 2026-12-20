@@ -13,6 +13,7 @@ Stmt::Stmt* Parser::statement() {
     if (match(Lexing::CONTINUE)) return continueStatement();
     if (match(Lexing::SWITCH)) return switchStatement();
 
+    // unreachable when called from block or global context because type identifier is checked beforehand in that case
     if (checkTypeIdent()) throw errorAtCurrent("Unexpected type identifier", "Variable declarations are not allowed in this context");
 
     return expressionStatement();
