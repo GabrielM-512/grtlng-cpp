@@ -1,7 +1,7 @@
 #include "lexing.h"
 
-#include <cstring>
 #include <iostream>
+#include <unordered_map>
 #include <utility>
 
 using namespace Lexing;
@@ -87,6 +87,33 @@ std::string Token::toString() const {
     return toString(type);
 }
 
+const static std::unordered_map<std::string, TokenType> keywords {
+    {"break", BREAK},
+    {"case", CASE},
+    {"continue", CONTINUE},
+    {"default", DEFAULT},
+    {"else", ELSE},
+    {"extern", EXTERN},
+    {"false", FALSE},
+    {"for", FOR},
+    {"f32", F32},
+    {"f64", F64},
+    {"i8", I8},
+    {"i16", I16},
+    {"i32", I32},
+    {"i64", I64},
+    {"if", IF},
+    {"return", RETURN},
+    {"switch", SWITCH},
+    {"true", TRUE},
+    {"u8", U8},
+    {"u16", U16},
+    {"u32", U32},
+    {"u64", U64},
+    {"void", VOID},
+    {"while", WHILE}
+};
+
 class Lexer {
     std::string source;
     u32 base, head;
@@ -104,7 +131,6 @@ class Lexer {
 
                   Token number();
                   Token string();
-                  Token checkKeyword(u16 start, const std::string &remaining, TokenType type) const;
     [[nodiscard]] Token keyword() const;
                   Token identifier();
                   bool comment();
@@ -208,110 +234,15 @@ Token Lexer::string() {
 
 }
 
-Token Lexer::checkKeyword(const u16 start, const std::string &remaining, TokenType type) const {
-    const u16 len = remaining.size();
-
-    if (len + start == head - base) {
-        const std::string word = source.substr(base + start, len);
-        if (word == remaining) return noDataToken(type);
-    }
-
-    return noDataToken(IDENTIFIER);
-}
-
 Token Lexer::keyword() const {
     const u32 length = head - base;
-    switch (source[base]) {
-        case 'b': return checkKeyword(1, "reak", BREAK);
-        case 'c': {
-            if (length > 1) {
-                switch (source[base + 1]) {
-                    case 'a': return checkKeyword(2, "se", CASE);
-                    case 'o': return checkKeyword(2, "ntinue", CONTINUE);
-                    default:
-                        break;
-                }
-            }
-            break;
-        }
 
-        case 'd': return checkKeyword(1, "efault", DEFAULT);
-        case 'e': {
-            if (length > 1) {
-                switch (source[base + 1]) {
-                    case 'l': return checkKeyword(2, "se", ELSE);
-                    case 'x': return checkKeyword(2, "tern", EXTERN);
-                    default:
-                        break;
-                }
-            }
-            break;
-        }
+    std::string token = source.substr(base, length);
 
-        case 'f': {
-            if (length > 1) {
-                switch (source[base + 1]) {
-                    case 'a': return checkKeyword(2, "lse", FALSE);
-                    case 'o': return checkKeyword(2, "r", FOR);
-                    case '3': return checkKeyword(2, "2", F32);
-                    case '6': return checkKeyword(2, "4", F64);
-                    default:
-                        break;
-                }
-            }
-            break;
-        }
+    const auto pair = keywords.find(token);
+    TokenType type = pair == keywords.end() ? IDENTIFIER : pair->second;
 
-        case 'i': {
-            if (length > 1) {
-                switch (source[base + 1]) {
-                    case '8': return checkKeyword(2, "", I8);
-                    case '1': return checkKeyword(2, "6", I16);
-                    case '3': return checkKeyword(2, "2", I32);
-                    case '6': return checkKeyword(2, "4", I64);
-                    case 'f': return checkKeyword(2, "", IF);
-                    default:
-                        break;
-                }
-            }
-            break;
-        }
-
-        case 'r': return checkKeyword(1, "eturn", RETURN);
-
-        case 's': {
-            if (length > 1) {
-                switch (source[base + 1]) {
-                    case 'w': return checkKeyword(2, "itch", SWITCH);
-                    default:
-                        break;
-                }
-            }
-            break;
-        }
-
-        case 't': return checkKeyword(1, "rue", TRUE);
-
-        case 'u': {
-            if (length > 1) {
-                switch (source[base + 1]) {
-                    case '8': return checkKeyword(2, "", U8);
-                    case '1': return checkKeyword(2, "6", U16);
-                    case '3': return checkKeyword(2, "2", U32);
-                    case '6': return checkKeyword(2, "4", U64);
-                    default:
-                        break;
-                }
-            }
-            break;
-        }
-
-        case 'v': return checkKeyword(1, "oid", VOID);
-        case 'w': return checkKeyword(1, "hile", WHILE);
-        default:
-            break;
-    }
-    return noDataToken(IDENTIFIER);
+    return noDataToken(type);
 }
 
 Token Lexer::identifier() {
@@ -323,15 +254,7 @@ Token Lexer::identifier() {
         advance();
     }
 
-    // keyword check
-    Token token = keyword();
-    if (token.type != IDENTIFIER) return token;
-
-
-    // is identifier
-
-    return noDataToken(IDENTIFIER);
-
+    return keyword();
 }
 
 

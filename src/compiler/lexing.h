@@ -6,7 +6,7 @@
 
 namespace Lexing {
 
-    typedef enum : u16{
+    typedef enum : u16 {
         END_OF_FILE, // End of source file
         ERROR,
 
