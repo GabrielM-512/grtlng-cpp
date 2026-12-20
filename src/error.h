@@ -12,15 +12,29 @@ namespace Error {
     };
 
     class ErrorHandler {
+    protected:
         std::string& source;
-        std::vector<CompileError> compileErrors;
-        void printErrorLine(Lexing::Token token) const;
     public:
+        virtual ~ErrorHandler() = default;
+
         ErrorHandler(std::string& source) : source(source) {}
 
-        void compileError(std::string message, std::string hint, const Lexing::Token& token);
-        void printErrors();
+        virtual void compileError(std::string message, std::string hint, const Lexing::Token& token) = 0;
+        virtual void outputErrors() = 0;
 
-        void runtimeError(const Interpreting::RuntimeException& error) const;
+        virtual void runtimeError(const Interpreting::RuntimeException& error) const = 0;
+    };
+
+    class PrintErrorHandler : public ErrorHandler {
+        std::vector<CompileError> compileErrors;
+        void printErrorLine(const Lexing::Token& token) const;
+    public:
+        ~PrintErrorHandler() override = default;
+        PrintErrorHandler(std::string& source);
+
+        void compileError(std::string message, std::string hint, const Lexing::Token& token) override;
+        void outputErrors() override;
+
+        void runtimeError(const Interpreting::RuntimeException& error) const override;
     };
 }

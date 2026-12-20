@@ -14,7 +14,7 @@
 Bytecode::Program Compiler::compile(const argvParse::ProgramArgs& flags) {
     std::string file = fileIO::readFile(flags.filePath);
 
-    Error::ErrorHandler errorHandler(file);
+    Error::PrintErrorHandler errorHandler(file);
 
     std::vector<Lexing::Token> tokens = Lexing::scan(file);
 
@@ -23,14 +23,14 @@ Bytecode::Program Compiler::compile(const argvParse::ProgramArgs& flags) {
 
     if (parser.hadParseError()) tree.success = false;
     if (parser.hadFatalParseError()) {
-        errorHandler.printErrors();
+        errorHandler.outputErrors();
         exit(1);
     }
 
     Resolving::resolve(tree, errorHandler);
 
     if (!tree.success) {
-        errorHandler.printErrors();
+        errorHandler.outputErrors();
         exit(1);
     }
 
