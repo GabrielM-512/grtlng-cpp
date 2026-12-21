@@ -11,34 +11,35 @@
 
 /*
     file format:
-        Header:
-            0E 4E 0B 59  0B 59 0C 4F // 0x0000
-            u64: checksum, excluding Header section // 0x0008
+        file structure:
+            Header:
+                0E 4E 0B 59  0B 59 0C 4F // 0x0000
+                u64: checksum, excluding Header section // 0x0008
 
-        Body:
-            u32: native func count // 0x0010
-            u16: global count // 0x0014
-            u16: padding // 0x0016
+            Body:
+                u32: native func count // 0x0010
+                u16: global count // 0x0014
+                u16: padding // 0x0016
 
-            Data Pointer Table:
-                u64: Object Table pos // 0x0020
-                u64: Constant Table pos // 0x0028
-                u64: init code pos // 0x0030
-                u64: binary data start // 0x0038
+                Data Pointer Table:
+                    u64: Object Table pos // 0x0020
+                    u64: Constant Table pos // 0x0028
+                    u64: init code pos // 0x0030
+                    u64: binary data start // 0x0038
 
-            Object Table:
-                <u64> object binary data offset positions
+                Object Table:
+                    <u64> object binary data offset positions
 
-            Constant Table
-                u64 constant count
-                <Value> values
+                Constant Table
+                    u64 constant count
+                    <Value> values
 
-            init code:
-                u64 size
-                <data>
+                init code:
+                    u64 size
+                    <data>
 
-            binary data <padded to 8 bytes>:
-                <data>
+                binary data <padded to 8 bytes>:
+                    <data>
 
         Representations:
             Value Representation:
