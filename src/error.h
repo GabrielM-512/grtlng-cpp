@@ -28,6 +28,7 @@ namespace Error {
     class PrintErrorHandler : public ErrorHandler {
         std::vector<CompileError> compileErrors;
         void printErrorLine(const Lexing::Token& token) const;
+        void printError(const CompileError *error, bool isLast) const;
     public:
         ~PrintErrorHandler() override = default;
         PrintErrorHandler(std::string& source);

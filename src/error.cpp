@@ -37,6 +37,15 @@ void PrintErrorHandler::printErrorLine(const Lexing::Token& token) const {
     std::cerr << std::format("{:{}s}^ Here", "", arrowStart) << std::endl;
 }
 
+void PrintErrorHandler::printError(const CompileError *error, bool isLast) const {
+    std::cerr << "Encountered error on line " << error->token.line << ": " << error->message << std::endl;
+    printErrorLine(error->token);
+    if (!error->hint.empty()) {
+        std::cerr << std::endl << "Hint: " << error->hint << std::endl;
+    }
+    if (!isLast) std::cerr << std::endl << std::endl << std::endl;
+}
+
 void PrintErrorHandler::runtimeError(const Interpreting::RuntimeException &error) const {
     std::cerr << "Runtime Exception on line " << error.token.line << ": " << error.message << std::endl;
     printErrorLine(error.token);
@@ -52,38 +61,24 @@ void PrintErrorHandler::outputErrors() {
 
     if (compileErrors.empty()) return;
 
-    std::vector<CompileError> sortedErrors;
+    u64 lastPos = 0;
 
-    // sort
+    for (u64 i = 0; i < compileErrors.size(); i++) {
+        // use pointers to avoid creating copies of errors
+        CompileError* earliestError = &compileErrors.at(0);
 
-    while (!compileErrors.empty()) {
+        for (auto & compileError : compileErrors) {
+            CompileError* current = &compileError;
 
-        u64 smallestPos = compileErrors.at(0).token.position;
-        u32 smallestIndex = 0;
+            if (current->token.position <= lastPos) continue; // we've been here already
+            if (earliestError->token.position < lastPos) earliestError = current; // safety check to ensure errors get dumped properly even after first has been displayed
 
-        for (u64 i = 0; i < compileErrors.size(); i++) {
-            u64 currentPos = compileErrors.at(i).token.position;
-            if (currentPos < smallestPos) {
-                smallestPos = currentPos;
-                smallestIndex = i;
-            }
+            if (earliestError->token.position > current->token.position) earliestError = current; // found new best
         }
 
-        sortedErrors.push_back(compileErrors.at(smallestIndex));
-        compileErrors.erase(compileErrors.begin() + smallestIndex);
-    }
+        bool isLast = i + 1 == compileErrors.size();
+        printError(earliestError, isLast);
 
-    // print
-
-    for (u64 i = 0; i < sortedErrors.size(); i++) {
-        CompileError& error = sortedErrors[i];
-        std::cerr << "Encountered error on line " << error.token.line << ": " << error.message << std::endl;
-        printErrorLine(error.token);
-        if (!error.hint.empty()) {
-            std::cerr << std::endl << "Hint: " << error.hint << std::endl;
-        }
-
-        bool isLast = i + 1 >= sortedErrors.size();
-        if (!isLast) std::cerr << std::endl << std::endl << std::endl;
+        lastPos = earliestError->token.position;
     }
 }
