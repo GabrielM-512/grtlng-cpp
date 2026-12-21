@@ -50,7 +50,7 @@
                 all: u8: object type (same as ObjectType enum)
 
                 native func:
-                    none
+                    name string
 
                 function:
                     u8: function arity
@@ -154,8 +154,11 @@ static u16 dumpObj(ProgramDump& dump, Value::Obj* obj) {
             dumpString(dump.binaryData, func->name);
             break;
         }
-        case Value::NATIVE_FN:
-            break; // nothing to do
+        case Value::NATIVE_FN: {
+            auto native = static_cast<Value::NativeFn*>(obj);
+            dumpString(dump.binaryData, native->name);
+            break;
+        }
     }
 
     dump.objects.objects.push_back(binaryPos);
@@ -239,6 +242,9 @@ static void finishDump(ProgramDump &dump, const Bytecode::Program &program) {
 
 
 void Bytecode::dump(const Program& program, const std::string &filepath) {
+
+    // TODO: align objects to 64 byte boundaries
+
     ProgramDump dump;
     dump.data = {
         // magic number
@@ -276,11 +282,13 @@ void Bytecode::dump(const Program& program, const std::string &filepath) {
 */
 
 struct LoadData {
+    const u8* base;
     const u8* objects;
     const u8* consts;
     const u8* init;
     const u8* binary;
     Bytecode::Program& program;
+    const std::vector<Value::NativeFn>& natives;
 };
 
 std::vector<u8> loadCode(u64 codeLen, const u8* codeStart) {
@@ -292,7 +300,7 @@ std::vector<u8> loadCode(u64 codeLen, const u8* codeStart) {
     return code;
 }
 
-bool checkHeader(std::vector<u8> file) {
+bool checkHeader(const std::vector<u8> &file) {
     constexpr u8 magicNum[] = {0x0E, 0x4E, 0x0B, 0x59};
 
     for (u8 i = 0; i < 4; i++) {
@@ -302,14 +310,25 @@ bool checkHeader(std::vector<u8> file) {
     return true;
 }
 
-const u8* getObjectPos(u64 objectIndex, LoadData& data) {
+std::optional<Value::NativeFn> findNative(const std::string& name, const LoadData& data) {
+
+    for (Value::NativeFn current : data.natives) {
+
+        if (name == current.name) {
+            return current;
+        }
+    }
+    return std::nullopt;
+}
+
+const u8* getObjectPos(u64 objectIndex, const LoadData& data) {
     const u64* table = (u64*) data.objects;
     u64 binaryOffset = table[objectIndex];
 
     return data.binary + binaryOffset;
 }
 
-std::optional<Value::Obj*> loadObject(u64 objectIndex, LoadData& data) {
+std::optional<Value::Obj*> loadObject(u64 objectIndex, const LoadData& data) {
 
     const u8* objData = getObjectPos(objectIndex, data);
     auto type = static_cast<Value::ObjectType>(*objData);
@@ -329,13 +348,17 @@ std::optional<Value::Obj*> loadObject(u64 objectIndex, LoadData& data) {
         }
 
         case Value::NATIVE_FN:
-            return std::nullopt;
-    }
+            const char* name = (const char*) objData + 1; // +1 to skip type tag
+            auto func = findNative(name,  data);
 
-    throw programDump::LoadError("Invalid Object Type");
+            if (!func) throw programDump::LoadError("Unknown Native function \"" + std::string(name) + "\"", objData - data.base);
+            return new Value::NativeFn(func.value());
+        }
+
+    throw programDump::LoadError("Invalid Object Type", objData - data.base);
 }
 
-std::optional<Value::Value> loadValue(const u64* valuePos, LoadData& data) {
+std::optional<Value::Value> loadValue(const u64* valuePos, const LoadData& data) {
     auto type = static_cast<Value::ValueType>(*valuePos);
 
     switch (type) {
@@ -349,24 +372,24 @@ std::optional<Value::Value> loadValue(const u64* valuePos, LoadData& data) {
         }
     }
 
-    throw programDump::LoadError("Invalid Value Type");
+    throw programDump::LoadError("Invalid Value Type",  (const u8*) valuePos - data.base);
 
 }
 
-void loadProgram(LoadData& data) {
+void loadProgram(const LoadData& data) {
     const u64 constCount = *((u64*) data.consts);
 
+    // load constants
     for (u64 i = 0; i < constCount; i++) {
         u64* valuePtr = ((u64*) data.consts) + (1 + 2 * i); // 1 to skip constCount, 2 * i because each value has two u64s
         auto val = loadValue(valuePtr, data);
 
         if (!val) continue;
 
-        if (IS_NATIVE(val.value())) continue;
-
         data.program.constants.push_back(val.value());
     }
 
+    // load init code
     u64 initLength = *((u64*) data.init);
     const u8* initCode = data.init + sizeof(u64);
 
@@ -396,22 +419,15 @@ Bytecode::Program Bytecode::load(const std::string &filepath) {
 
     Program program;
 
-    LoadData data = {
+    const LoadData data = {
+        .base = base,
         .objects = objectTable,
         .consts = constantTable,
         .init = initCode,
         .binary = binaryData,
-        .program = program
+        .program = program,
+        .natives = Value::nativeFnDefinitions()
     };
-
-    {
-        u32 nativeCount = *(u32*) (base + OFFSET_NATIVE_COUNT);
-        auto funcs = Value::nativeFnDefinitions();
-        for (u32 i = 0; i < nativeCount; i++) {
-            auto* func = new Value::NativeFn(funcs.at(i));
-            program.constants.push_back(VALUE_NATIVE(func));
-        }
-    }
 
     program.globalCount = *(u16*) (base + OFFSET_GLOBAL_COUNT);
 

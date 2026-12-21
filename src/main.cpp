@@ -16,6 +16,8 @@ int main(const int argc, char* argv[]) {
             bcProgram = programDump::readBytecodeFile(compileFlags.filePath);
         } catch (programDump::LoadError& e) {
             std::cerr << "Error while loading Bytecode Program: " << e.what() << std::endl;
+
+            if (e.offset != -1) std::cerr << std::format("  at offset 0x{:04X}", e.offset) << std::endl;
             return 1;
         }
     } else {
