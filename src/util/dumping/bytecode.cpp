@@ -5,25 +5,26 @@
 #include "../fileIO.h"
 #include "../programDump.h"
 
-#define OFFSET_NATIVE_COUNT 0x0C
-#define OFFSET_GLOBAL_COUNT 0x10
-#define OFFSET_POINTER_TABLE 0x12
+#define OFFSET_NATIVE_COUNT 0x10
+#define OFFSET_GLOBAL_COUNT 0x14
+#define OFFSET_POINTER_TABLE 0x20
 
 /*
     file format:
         Header:
-            0E 4E 0B 89 // 0x0000
-            u64: checksum, excluding Header section // 0x0004
+            0E 4E 0B 59  0B 59 0C 4F // 0x0000
+            u64: checksum, excluding Header section // 0x0008
 
         Body:
-            u32: native func count // 0x000C
-            u16: global count // 0x0010
+            u32: native func count // 0x0010
+            u16: global count // 0x0014
+            u16: padding // 0x0016
 
             Data Pointer Table:
-                u64: Object Table pos // 0x0012
-                u64: Constant Table pos // 0x001A
-                u64: init code pos // 0x0022
-                u64: binary data start // 0x002A
+                u64: Object Table pos // 0x0020
+                u64: Constant Table pos // 0x0028
+                u64: init code pos // 0x0030
+                u64: binary data start // 0x0038
 
             Object Table:
                 <u64> object binary data offset positions
@@ -35,7 +36,8 @@
             init code:
                 u64 size
                 <data>
-            binary data:
+
+            binary data <padded to 8 bytes>:
                 <data>
 
         Representations:
@@ -54,6 +56,7 @@
 
                 function:
                     u8: function arity
+                    <7 bytes padding>
                     u64: code size
                     // string after code data, so at code + code size
                     <code>
@@ -76,7 +79,7 @@ struct ConstantTable {
 };
 
 struct ProgramDump {
-    std::vector<u8> data;
+    std::vector<u8> data; // final data contained here
     ObjectTable objects;
     ConstantTable constants;
     std::vector<u8> binaryData;
@@ -94,10 +97,23 @@ static void dumpu8(std::vector<u8> &out, u8 data) {
     out.push_back(data);
 }
 
-static void dumpData(std::vector<u8> &out, const u8* data, u64 size) {
+static void alignPadding(std::vector<u8> &out, u64 align) {
+    u64 padding = (align - out.size() % align) % align;
+    for (u64 i = 0; i < padding; i++) dumpu8(out, 0);
+}
+
+static void dumpData(std::vector<u8> &out, const u8* data, u64 size, u64 align) {
+
+    u64 padding = (align - out.size() % align) % align;
+    for (u64 i = 0; i < padding; i++) dumpu8(out, 0);
+
     for (u64 i = 0; i < size; i++) {
         dumpu8(out, data[i]);
     }
+}
+
+static void dumpData(std::vector<u8> &out, const u8* data, u64 size) {
+    dumpData(out, data, size, 1);
 }
 
 static void dumpu16(std::vector<u8> &out, u16 data) {
@@ -141,6 +157,9 @@ static void dumpString(std::vector<u8> &out, const std::string& data) {
 }
 
 static u16 dumpObj(ProgramDump& dump, Value::Obj* obj) {
+
+    alignPadding(dump.binaryData, 8);
+
     u64 binaryPos = dump.binaryData.size();
 
     dumpu8(dump.binaryData, obj->type);
@@ -149,6 +168,9 @@ static u16 dumpObj(ProgramDump& dump, Value::Obj* obj) {
         case Value::FUNCTION: {
             auto func = static_cast<Value::Function*>(obj);
             dumpu8(dump.binaryData, func->arity);
+
+            for (u8 i = 0; i < 6; i++) dumpu8(dump.binaryData, 0); // padding
+
             dumpu64(dump.binaryData, func->code.size());
             dumpBinary(dump.binaryData, func->code);
             dumpString(dump.binaryData, func->name);
@@ -226,6 +248,8 @@ static void finishDump(ProgramDump &dump, const Bytecode::Program &program) {
     dumpu64(dump.data, program.code.size());
     dumpBinary(dump.data, program.code);
 
+    alignPadding(dump.data, 8); // padding
+
     const u64 binaryDataPos = dump.data.size();
     dumpBinary(dump.data, dump.binaryData);
 
@@ -243,12 +267,10 @@ static void finishDump(ProgramDump &dump, const Bytecode::Program &program) {
 
 void Bytecode::dump(const Program& program, const std::string &filepath) {
 
-    // TODO: align objects to 64 byte boundaries
-
     ProgramDump dump;
     dump.data = {
         // magic number
-        0x0E, 0x4E, 0x0B, 0x59
+        0x0E, 0x4E, 0x0B, 0x59,  0x0B, 0x59, 0x0C, 0x4F
     };
 
     // reserve checksum
@@ -258,6 +280,8 @@ void Bytecode::dump(const Program& program, const std::string &filepath) {
     dumpu32(dump.data, nativeCount);
 
     dumpu16(dump.data, program.globalCount);
+
+    alignPadding(dump.data, 16); // padding
 
     // reserve Data Pointer Table size
     reserveu64(dump); // Object Table
@@ -301,9 +325,9 @@ std::vector<u8> loadCode(u64 codeLen, const u8* codeStart) {
 }
 
 bool checkHeader(const std::vector<u8> &file) {
-    constexpr u8 magicNum[] = {0x0E, 0x4E, 0x0B, 0x59};
+    constexpr u8 magicNum[] = {0x0E, 0x4E, 0x0B, 0x59, 0x0B, 0x59, 0x0C, 0x4F};
 
-    for (u8 i = 0; i < 4; i++) {
+    for (u8 i = 0; i < 8; i++) {
         if (file.at(i) != magicNum[i]) return false;
     }
 
@@ -337,8 +361,8 @@ std::optional<Value::Obj*> loadObject(u64 objectIndex, const LoadData& data) {
         case Value::FUNCTION: {
             const u8 arity = *(objData + 1);
 
-            const u64 codeLen = *(u64*) (objData + 2);
-            const u8* codePtr = objData + 10;
+            const u64 codeLen = *(u64*) (objData + 8);
+            const u8* codePtr = objData + 16;
             std::vector<u8> code = loadCode(codeLen, codePtr);
 
             const char* name = (const char*) codePtr + codeLen;
@@ -400,7 +424,7 @@ void loadProgram(const LoadData& data) {
 Bytecode::Program Bytecode::load(const std::string &filepath) {
     std::vector<u8> file = fileIO::readBinaryFile(filepath);
 
-    if (file.size() < 0x32) throw programDump::LoadError("File was too small to hold binary data");
+    if (file.size() <= 0x40) throw programDump::LoadError("File was too small to hold binary data");
 
     if (!checkHeader(file)) throw programDump::LoadError("Magic number was invalid");
     // TODO: check checksum
