@@ -53,6 +53,8 @@ add_executable(grtlng_cpp
         src/util/programDump.h
         src/util/dumping/bytecode.cpp
         src/util/dumping/bytecode.h
+        src/util/hashing.cpp
+        src/util/hashing.h
 )
 
 target_compile_options(grtlng_cpp

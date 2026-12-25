@@ -1,8 +1,10 @@
 #include "bytecode.h"
 
+#include <iostream>
 #include <optional>
 
 #include "../fileIO.h"
+#include "../hashing.h"
 #include "../programDump.h"
 
 #define OFFSET_NATIVE_COUNT 0x10
@@ -62,6 +64,14 @@
                     // string after code data, so at code + code size
                     <code>
 */
+
+static u64 calculateChecksum(const std::vector<u8>& data) {
+    u64 checksum = Hashing::crc64(data, OFFSET_NATIVE_COUNT);
+
+    std::cout << "calculated checksum as " << checksum << std::endl;
+
+    return checksum;
+}
 
 struct DumpedValue {
     u64 type;
@@ -261,7 +271,11 @@ static void finishDump(ProgramDump &dump, const Bytecode::Program &program) {
     dataTable[2] = initCodePos;
     dataTable[3] = binaryDataPos;
 
-    // TODO: checksum
+
+    const u64 checksum = calculateChecksum(dump.data);
+
+    auto checksumPosition = (u64*) (dump.data.data() + 8);
+    *checksumPosition = checksum;
 }
 
 
@@ -316,7 +330,7 @@ struct LoadData {
     const std::vector<Value::NativeFn>& natives;
 };
 
-std::vector<u8> loadCode(u64 codeLen, const u8* codeStart) {
+static std::vector<u8> loadCode(u64 codeLen, const u8* codeStart) {
     std::vector<u8> code;
     for (u64 i = 0; i < codeLen; i++) {
         code.push_back(codeStart[i]);
@@ -325,7 +339,7 @@ std::vector<u8> loadCode(u64 codeLen, const u8* codeStart) {
     return code;
 }
 
-bool checkHeader(const std::vector<u8> &file) {
+static bool checkHeader(const std::vector<u8> &file) {
     constexpr u8 magicNum[] = {0x0E, 0x4E, 0x0B, 0x59, 0x0B, 0x59, 0x0C, 0x4F};
 
     for (u8 i = 0; i < 8; i++) {
@@ -335,7 +349,16 @@ bool checkHeader(const std::vector<u8> &file) {
     return true;
 }
 
-std::optional<Value::NativeFn> findNative(const std::string& name, const LoadData& data) {
+static bool checkChecksum(const std::vector<u8>& file) {
+    u64 checksum = calculateChecksum(file);
+    u64 storedChecksum = *(u64*) (file.data() + 8);
+
+    std::cout << "Stored: " << storedChecksum << ", Got: " << checksum << std::endl;
+
+    return checksum == storedChecksum;
+}
+
+static std::optional<Value::NativeFn> findNative(const std::string& name, const LoadData& data) {
 
     for (Value::NativeFn current : data.natives) {
 
@@ -346,14 +369,14 @@ std::optional<Value::NativeFn> findNative(const std::string& name, const LoadDat
     return std::nullopt;
 }
 
-const u8* getObjectPos(u64 objectIndex, const LoadData& data) {
+static const u8* getObjectPos(u64 objectIndex, const LoadData& data) {
     const u64* table = (u64*) data.objects;
     u64 binaryOffset = table[objectIndex];
 
     return data.binary + binaryOffset;
 }
 
-std::optional<Value::Obj*> loadObject(u64 objectIndex, const LoadData& data) {
+static std::optional<Value::Obj*> loadObject(u64 objectIndex, const LoadData& data) {
 
     const u8* objData = getObjectPos(objectIndex, data);
     auto type = static_cast<Value::ObjectType>(*objData);
@@ -383,7 +406,7 @@ std::optional<Value::Obj*> loadObject(u64 objectIndex, const LoadData& data) {
     throw programDump::LoadError("Invalid Object Type", objData - data.base);
 }
 
-std::optional<Value::Value> loadValue(const u64* valuePos, const LoadData& data) {
+static std::optional<Value::Value> loadValue(const u64* valuePos, const LoadData& data) {
     auto type = static_cast<Value::ValueType>(*valuePos);
 
     switch (type) {
@@ -401,7 +424,7 @@ std::optional<Value::Value> loadValue(const u64* valuePos, const LoadData& data)
 
 }
 
-void loadProgram(const LoadData& data) {
+static void loadProgram(const LoadData& data) {
     const u64 constCount = *((u64*) data.consts);
 
     // load constants
@@ -428,7 +451,7 @@ Bytecode::Program Bytecode::load(const std::string &filepath) {
     if (file.size() <= 0x40) throw programDump::LoadError("File was too small to hold binary data");
 
     if (!checkHeader(file)) throw programDump::LoadError("Magic number was invalid");
-    // TODO: check checksum
+    if (!checkChecksum(file)) throw programDump::LoadError("Invalid checksum");
 
 
     // TODO: working with raw pointers is probably unsafe if the file was tampered with, maybe theres some way to work with r/w iterators to ensure we don't overrun the buffer
