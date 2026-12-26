@@ -14,11 +14,11 @@ class Decompiler {
     [[nodiscard]] std::string u8Instruction(const std::string &instruction, const std::vector<u8> &code);
     [[nodiscard]] std::string jumpInstruction(const std::string &instruction, const std::vector<u8> &code);
     [[nodiscard]] std::string loopInstruction(const std::string &instruction, const std::vector<u8> &code);
-    [[nodiscard]] std::string constantInstruction(const std::string &instruction, std::vector<u8> code);
+    [[nodiscard]] std::string constantInstruction(const std::string &instruction, const std::vector<u8> &code);
     [[nodiscard]] std::string simpleInstruction(const std::string& instruction);
     [[nodiscard]] std::string localInstruction(const std::string& instruction, const std::vector<u8> &code);
 
-    [[nodiscard]] std::string decompileChunk(std::vector<u8> code, const std::string &name, u8 params);
+    [[nodiscard]] std::string decompileChunk(const std::vector<u8> &code, const std::string &name, u8 params);
 
 public:
     Decompiler(const Bytecode::Program& program) : program(program), currentFunction(nullptr), currentOffset(0) {}
@@ -100,7 +100,7 @@ std::string Decompiler::loopInstruction(const std::string &instruction, const st
     return decomp;
 }
 
-std::string Decompiler::constantInstruction(const std::string &instruction, std::vector<u8> code) {
+std::string Decompiler::constantInstruction(const std::string &instruction, const std::vector<u8> &code) {
     u8 index = code.at(currentOffset + 1);
     Value::Value value = program.constants.at(index);
 
@@ -137,7 +137,7 @@ std::string Decompiler::localInstruction(const std::string &instruction, const s
     return decomp;
 }
 
-std::string Decompiler::decompileChunk(std::vector<u8> code, const std::string &name, u8 params) {
+std::string Decompiler::decompileChunk(const std::vector<u8> &code, const std::string &name, u8 params) {
     currentOffset = 0;
     std::string output = std::format("{}({}):\n", name, params);
 
