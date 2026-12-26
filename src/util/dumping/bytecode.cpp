@@ -66,11 +66,7 @@
 */
 
 static u64 calculateChecksum(const std::vector<u8>& data) {
-    u64 checksum = Hashing::crc64(data, OFFSET_NATIVE_COUNT);
-
-    std::cout << "calculated checksum as " << checksum << std::endl;
-
-    return checksum;
+    return Hashing::crc64(data, OFFSET_NATIVE_COUNT);
 }
 
 struct DumpedValue {
@@ -352,8 +348,6 @@ static bool checkHeader(const std::vector<u8> &file) {
 static bool checkChecksum(const std::vector<u8>& file) {
     u64 checksum = calculateChecksum(file);
     u64 storedChecksum = *(u64*) (file.data() + 8);
-
-    std::cout << "Stored: " << storedChecksum << ", Got: " << checksum << std::endl;
 
     return checksum == storedChecksum;
 }
