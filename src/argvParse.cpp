@@ -124,7 +124,7 @@ ProgramArgs argvParse::parse(int argc, char* argv[]) {
 
     static argp_option options[] = {
         {.name = "compile-mode", .key = 'c', .arg = "type", .flags = 0, .doc = "The mode of the compiler. Possible options: i (interpret program), n (none). Default: i", .group = 0},
-        {.name = nullptr, .key = 'd', .arg = nullptr, .flags = 0, .doc = "Whether to decompile the bytecode before execution. Only valid when used in combination with -ci.", .group = 0},
+        {.name = nullptr, .key = 'd', .arg = nullptr, .flags = 0, .doc = "Whether to decompile the bytecode program.", .group = 0},
         {.name = "print-ast", .key = PRINT_AST, .arg = nullptr, .flags = 0, .doc = "Prints the AST for the program using parentheses in expressions to explicitly show precedence.", .group = 0},
         {.name = "bc-dump=", .key = BC_DUMP, .arg = "path", .flags = 0, .doc = "Compiles a Bytecode Program and dumps it to the file specified after '='. The program does not have to be executed afterwards.", .group = 0},
         {.name = "bc-exec", .key = BC_EXEC, .arg = nullptr, .flags = 0, .doc = "Expects the input file to be a bytecode dump and executes it as such. Only valid when used in combination with -ci.", .group = 0},

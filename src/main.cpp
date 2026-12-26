@@ -6,6 +6,7 @@
 
 #include "argvParse.h"
 #include "util/programDump.h"
+#include "../tool/decompile.h"
 
 int main(const int argc, char* argv[]) {
     argvParse::ProgramArgs compileFlags = argvParse::parse(argc, argv);
@@ -28,9 +29,11 @@ int main(const int argc, char* argv[]) {
         programDump::dumpBytecode(bcProgram, compileFlags.dumpPath);
     }
 
+    if (compileFlags.decompile) Decompile::decompile(bcProgram);
+
     switch (compileFlags.type) {
         case argvParse::INTERPRET: {
-            double result = Bytecode::interpret(bcProgram, compileFlags.decompile);
+            double result = Bytecode::interpret(bcProgram);
             return (int) result;
         }
 

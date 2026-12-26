@@ -55,5 +55,5 @@ namespace Bytecode {
         bool isValid;
     };
 
-    i32 interpret(Program &program, bool decompile);
+    i32 interpret(Program &program);
 }

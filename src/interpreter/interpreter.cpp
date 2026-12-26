@@ -3,7 +3,6 @@
 #include <iostream>
 
 #include "../compiler/bytecode.h"
-#include "../../tool/decompile.h"
 
 using namespace Bytecode;
 
@@ -336,9 +335,7 @@ public:
     }
 };
 
-i32 Bytecode::interpret(Program &program, bool decompile) {
-    if (decompile) Decompile::decompile(program);
-
+i32 Bytecode::interpret(Program &program) {
     VM vm(program);
     return vm.interpret();
 }
