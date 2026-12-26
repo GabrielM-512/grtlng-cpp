@@ -3,239 +3,302 @@
 
 using namespace Decompile;
 
-void printOffsetInstruction(u64 offset, const std::string& instruction, bool pipe) {
+class Decompiler {
+    const Bytecode::Program& program;
+    Value::Function* currentFunction;
+    u64 currentOffset;
+
+    static std::string outputBaseInstruction(u64 offset, const std::string &instruction, bool pipe);
+
+    [[nodiscard]] std::string i8Instruction(const std::string &instruction, const std::vector<u8> &code);
+    [[nodiscard]] std::string u8Instruction(const std::string &instruction, const std::vector<u8> &code);
+    [[nodiscard]] std::string jumpInstruction(const std::string &instruction, const std::vector<u8> &code);
+    [[nodiscard]] std::string loopInstruction(const std::string &instruction, const std::vector<u8> &code);
+    [[nodiscard]] std::string constantInstruction(const std::string &instruction, std::vector<u8> code);
+    [[nodiscard]] std::string simpleInstruction(const std::string& instruction);
+    [[nodiscard]] std::string localInstruction(const std::string& instruction, const std::vector<u8> &code);
+
+    [[nodiscard]] std::string decompileChunk(std::vector<u8> code, const std::string &name, u8 params);
+
+public:
+    Decompiler(const Bytecode::Program& program) : program(program), currentFunction(nullptr), currentOffset(0) {}
+    std::string decompile();
+};
+
+std::string Decompiler::decompile()  {
+
+    std::string output = decompileChunk(program.code, "init", 0);
+
+    for (Value::Value obj : program.constants) {
+        if (IS_FUNC(obj)) {
+            Value::Function* func = AS_FUNCTION(obj);
+            currentFunction = func;
+            output += decompileChunk(func->code, func->name, func->arity);
+        }
+    }
+
+    output += "\n\n";
+
+    return output;
+}
+
+std::string Decompiler::outputBaseInstruction(u64 offset, const std::string &instruction, bool pipe) {
     std::string message = std::format("  0x{:04X} | ", offset) + instruction;
     if (pipe) message +=  " | ";
 
-    std::cout << message;
+    return message;
 }
 
-[[nodiscard]] u64 i8Instruction(u64 offset, const std::string& instruction, const std::vector<u8>& code) {
+std::string Decompiler::i8Instruction(const std::string &instruction, const std::vector<u8> &code) {
 
-    i8 value = std::bit_cast<i8>(code.at(offset + 1));
+    i8 value = std::bit_cast<i8>(code.at(currentOffset + 1));
 
-    printOffsetInstruction(offset, instruction, true);
-    std::cout << (int) value << std::endl;
+    std::string decomp = outputBaseInstruction(currentOffset, instruction, true);
+    decomp += std::to_string(value);
 
-    return offset + 2;
+    currentOffset += 2;
+
+    return decomp;
 }
 
-[[nodiscard]] u64 u8Instruction(u64 offset, const std::string& instruction, const std::vector<u8>& code) {
-    u8 value = code.at(offset + 1);
+std::string Decompiler::u8Instruction(const std::string &instruction, const std::vector<u8> &code) {
+    u8 value = code.at(currentOffset + 1);
 
-    printOffsetInstruction(offset, instruction, true);
-    std::cout << (int) value << std::endl;
+    std::string decomp = outputBaseInstruction(currentOffset, instruction, true);
+    decomp += std::to_string(value);
 
-    return offset + 2;
+    currentOffset += 2;
+
+    return decomp;
 }
 
-[[nodiscard]] u64 jumpInstruction(u64 offset, const std::string& instruction, const std::vector<u8>& code) {
-    u16 value = (u16)(code[offset + 1] << 8);
-    value |= code[offset + 2];
+std::string Decompiler::jumpInstruction(const std::string &instruction, const std::vector<u8> &code) {
+    u16 value = (u16) (code[currentOffset + 1] << 8);
+    value |= code[currentOffset + 2];
 
-    u64 target = offset + 1 + 2 + value; // +1 for jump opcode, +2 for operand, + value for final pos
+    u64 target = currentOffset + 1 + 2 + value; // +1 for jump opcode, +2 for operand, + value for final pos
 
-    printOffsetInstruction(offset, instruction, true);
-    std::cout << value << std::format(" | 0x{:04X}", target) << std::endl;
+    std::string decomp = outputBaseInstruction(currentOffset, instruction, true);
+    decomp += std::format("{} | 0x{:04X}", value, target);
 
-    return offset + 3;
+    currentOffset += 3;
+
+    return decomp;
 }
 
-[[nodiscard]] u64 loopInstruction(u64 offset, const std::string& instruction, const std::vector<u8>& code) {
-    u16 value = (u16)(code[offset + 1] << 8);
-    value |= code[offset + 2];
+std::string Decompiler::loopInstruction(const std::string &instruction, const std::vector<u8> &code) {
+    u16 value = (u16)(code[currentOffset + 1] << 8);
+    value |= code[currentOffset + 2];
 
-    u64 target = offset + 1 + 2 - value; // +1 for jump opcode, +2 for operand, - value for final pos
+    u64 target = currentOffset + 1 + 2 - value; // +1 for jump opcode, +2 for operand, - value for final pos
 
-    printOffsetInstruction(offset, instruction, true);
-    std::cout << value << std::format(" | 0x{:04X}", target) << std::endl;
+    std::string decomp = outputBaseInstruction(currentOffset, instruction, true);
+    decomp += std::format("{} | 0x{:04X}", value, target);
 
-    return offset + 3;
+    currentOffset += 3;
+
+    return decomp;
 }
 
-[[nodiscard]] u64 constantInstruction(u64 offset, const std::string& instruction, Bytecode::Program program, std::vector<u8> code) {
-    u8 index = code.at(offset + 1);
+std::string Decompiler::constantInstruction(const std::string &instruction, std::vector<u8> code) {
+    u8 index = code.at(currentOffset + 1);
     Value::Value value = program.constants.at(index);
 
-    printOffsetInstruction(offset, instruction, true);
-    std::cout << (int) index << " | " << Value::getValueString(value) << std::endl;
+    std::string decomp = outputBaseInstruction(currentOffset, instruction, true);
+    decomp += std::to_string(index) + " | " + Value::getValueString(value);
 
-    return offset + 2;
+    currentOffset += 2;
+
+    return decomp;
 }
 
-[[nodiscard]] u64 simpleInstruction(u64 offset, const std::string& instruction) {
-    printOffsetInstruction(offset, instruction, false);
-    std::cout << std::endl;
-    return offset + 1;
+std::string Decompiler::simpleInstruction(const std::string& instruction) {
+    std::string decomp = outputBaseInstruction(currentOffset, instruction, false);
+
+    currentOffset += 1;
+
+    return decomp;
 }
 
-void decompileChunk(std::vector<u8> code, const std::string& name, const Bytecode::Program& program) {
-    u64 offset = 0;
+std::string Decompiler::localInstruction(const std::string &instruction, const std::vector<u8> &code) {
+    u8 stackSlot = code.at(currentOffset + 1);
 
-    std::cout << name << ":" << std::endl;
+    std::string decomp = outputBaseInstruction(currentOffset, instruction, true);
+    decomp += std::to_string(stackSlot) + " | ";
 
-    while (offset < code.size()) {
-        auto op = static_cast<Bytecode::Operation>(code.at(offset));
+    if (stackSlot >= currentFunction->arity) {
+        decomp += "Local " + std::to_string(stackSlot - currentFunction->arity);
+    } else {
+        decomp += "Param " + std::to_string(stackSlot);
+    }
+
+    currentOffset += 2;
+
+    return decomp;
+}
+
+std::string Decompiler::decompileChunk(std::vector<u8> code, const std::string &name, u8 params) {
+    currentOffset = 0;
+    std::string output = std::format("{}({}):\n", name, params);
+
+    while (currentOffset < code.size()) {
+        auto op = static_cast<Bytecode::Operation>(code.at(currentOffset));
         switch (op) {
             case Bytecode::RETURN: {
-                offset = simpleInstruction(offset, "RETURN");
+                output += simpleInstruction("RETURN");
                 break;
             }
 
             case Bytecode::ADD: {
-                offset = simpleInstruction(offset, "ADD");
+                output += simpleInstruction("ADD");
                 break;
             }
 
             case Bytecode::SUBTRACT: {
-                offset = simpleInstruction(offset, "SUBTRACT");
+                output += simpleInstruction("SUBTRACT");
                 break;
             }
 
             case Bytecode::MULTIPLY: {
-                offset = simpleInstruction(offset, "MULTIPLY");
+                output += simpleInstruction("MULTIPLY");
                 break;
             }
 
             case Bytecode::DIVIDE: {
-                offset = simpleInstruction(offset, "DIVIDE");
+                output += simpleInstruction("DIVIDE");
                 break;
             }
 
             case Bytecode::NEGATE: {
-                offset = simpleInstruction(offset, "NEGATE");
+                output += simpleInstruction("NEGATE");
                 break;
             }
 
             case Bytecode::NOT: {
-                offset = simpleInstruction(offset, "NOT");
+                output += simpleInstruction("NOT");
                 break;
             }
 
             case Bytecode::EQUALS: {
-                offset = simpleInstruction(offset, "EQUALS");
+                output += simpleInstruction("EQUALS");
                 break;
             }
 
             case Bytecode::LESS: {
-                offset = simpleInstruction(offset, "LESS");
+                output += simpleInstruction("LESS");
                 break;
             }
 
             case Bytecode::MORE: {
-                offset = simpleInstruction(offset, "MORE");
+                output += simpleInstruction("MORE");
                 break;
             }
 
             case Bytecode::LESS_EQUALS: {
-                offset = simpleInstruction(offset, "LESS_EQUALS");
+                output += simpleInstruction("LESS_EQUALS");
                 break;
             }
 
             case Bytecode::MORE_EQUALS: {
-                offset = simpleInstruction(offset, "MORE_EQUALS");
+                output += simpleInstruction("MORE_EQUALS");
                 break;
             }
 
             case Bytecode::CALL: {
-                offset = u8Instruction(offset, "CALL", code);
+                output += u8Instruction("CALL", code);
                 break;
             }
 
             case Bytecode::POP: {
-                offset = simpleInstruction(offset, "POP");
+                output += simpleInstruction("POP");
                 break;
             }
 
             case Bytecode::POP_N: {
-                offset = u8Instruction(offset, "POP_N", code);
+                output += u8Instruction("POP_N", code);
                 break;
             }
 
             case Bytecode::LOAD_I8: {
-                offset = i8Instruction(offset, "LOAD_I8", code);
+                output += i8Instruction("LOAD_I8", code);
                 break;
             }
 
             case Bytecode::FALSE: {
-                offset = simpleInstruction(offset, "FALSE");
+                output += simpleInstruction("FALSE");
                 break;
             }
 
             case Bytecode::TRUE: {
-                offset = simpleInstruction(offset, "TRUE");
+                output += simpleInstruction("TRUE");
                 break;
             }
 
             case Bytecode::LOAD_CONSTANT: {
-                offset = constantInstruction(offset, "LOAD_CONSTANT", program, code);
+                output += constantInstruction("LOAD_CONSTANT", code);
                 break;
             }
 
             case Bytecode::LOAD_GLOBAL: {
-                offset = u8Instruction(offset, "LOAD_GLOBAL", code);
+                output += u8Instruction("LOAD_GLOBAL", code);
                 break;
             }
 
             case Bytecode::LOAD_LOCAL: {
-                offset = u8Instruction(offset, "LOAD_LOCAL", code);
+                output += localInstruction("LOAD_LOCAL", code);
                 break;
             }
 
             case Bytecode::SET_GLOBAL: {
-                offset = u8Instruction(offset, "SET_GLOBAL", code);
+                output += u8Instruction("SET_GLOBAL", code);
                 break;
             }
 
             case Bytecode::SET_LOCAL: {
-                offset = u8Instruction(offset, "SET_LOCAL", code);
+                output += localInstruction("SET_LOCAL", code);
                 break;
             }
 
             case Bytecode::JUMP: {
-                offset = jumpInstruction(offset, "JUMP", code);
+                output += jumpInstruction("JUMP", code);
                 break;
             }
 
             case Bytecode::JUMP_FALSE: {
-                offset = jumpInstruction(offset, "JUMP_FALSE", code);
+                output += jumpInstruction("JUMP_FALSE", code);
                 break;
             }
 
             case Bytecode::JUMP_TRUE: {
-                offset = jumpInstruction(offset, "JUMP_TRUE", code);
+                output += jumpInstruction("JUMP_TRUE", code);
                 break;
             }
 
             case Bytecode::LOOP: {
-                offset = loopInstruction(offset, "LOOP", code);
+                output += loopInstruction("LOOP", code);
                 break;
             }
 
             case Bytecode::EXIT: {
-                offset = simpleInstruction(offset, "EXIT");
+                output += simpleInstruction("EXIT");
                 break;
             }
 
 
             default:
-                std::cout << "Unknown Operation " << (i32) op << std::endl;
-                offset++;
+                output += std::format("Unknown Operation {}", (i32) op);
+                currentOffset++;
         }
+        output += '\n';
     }
 
-    std::cout << std::endl;
+    output += '\n';
+
+    return output;
 }
 
 void Decompile::decompile(const Bytecode::Program& program) {
-    decompileChunk(program.code, "init", program);
+    Decompiler decompiler(program);
 
-    for (Value::Value obj : program.constants) {
-        if (IS_FUNC(obj)) {
-            Value::Function* func = AS_FUNCTION(obj);
-            decompileChunk(func->code, func->name, program);
-        }
-    }
-
-    std::cout << std::endl << std::endl;
+    std::cout << decompiler.decompile();
 }
